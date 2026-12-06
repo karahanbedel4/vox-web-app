@@ -1,0 +1,828 @@
+<!DOCTYPE html><html lang="tr" class="dark scroll-smooth"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VOX — Zen Odaklanma &amp; Gündem</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+tailwind.config = {
+  darkMode: 'class',
+  content: [
+    "./screens/**/*.{html,js}",
+    "./components/**/*.{html,js}",
+    "./*.html",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#10b981',
+        'primary-hover': '#12d594',
+        'on-primary': '#000000',
+        secondary: '#45dfa4',
+        'emerald-glow': '#34d399',
+        obsidian: '#0a0d0b',
+        'obsidian-card': '#141715',
+        neutral: '#101419',
+        accent: '#003824',
+        surface: '#1e293b',
+        'on-surface': '#f8fafc',
+        'on-surface-variant': '#94a3b8',
+        'surface-dim': '#0f172a',
+        'surface-container': '#334155',
+        background: '#0a0d0b',
+        'text-primary': '#f8fafc',
+        'text-secondary': '#94a3b8',
+        'text-muted': '#64748b',
+        border: '#334155',
+        outline: '#334155',
+        'border-subtle': '#1e293b',
+        error: '#ef4444',
+        success: '#10b981',
+      },
+      fontFamily: {
+        sans: ['"Inter"', 'sans-serif'],
+        display: ['"Newsreader"', 'sans-serif'],
+        headline: ['"Newsreader"', 'sans-serif'],
+        title: ['"Newsreader"', 'sans-serif'],
+        body: ['"Inter"', 'sans-serif'],
+        label: ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '1.5', fontWeight: '500' }],
+      },
+      borderRadius: {
+        sm: '2px',
+        DEFAULT: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        full: '9999px',
+      },
+      spacing: {
+        xs: '4px',
+        sm: '8px',
+        md: '16px',
+        lg: '24px',
+        xl: '32px',
+      },
+      transitionDuration: {
+        fast: '150ms',
+        standard: '250ms',
+      },
+      transitionTimingFunction: {
+        fast: 'ease-out',
+        standard: 'ease-in-out',
+      },
+    },
+  },
+  plugins: [],
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    .vox-glass {
+      background: rgba(16, 23, 18, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    .vox-glass-subtle {
+      background: rgba(16, 23, 18, 0.56);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .emerald-ring-glow {
+      filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.45));
+    }
+
+    .emerald-underline-glow {
+      box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+    }
+
+    .tabular-nums-strict {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-text-primary font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <!-- ========================================================= -->
+  <!-- ABOVE THE FOLD: 100vh IMMERSIVE FOCUS STAGE               -->
+  <!-- ========================================================= -->
+  <section id="focus-stage" class="relative min-h-[1024px] w-full flex flex-col justify-between overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Full-bleed atmospheric background + dark charcoal vignette -->
+    <div class="absolute inset-0 z-0 pointer-events-none">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhsabH2RjPkNIDajjMNfpgOAnE3TXmidvQSDC9mPXxkFV0fi-DORHFXT9on53-WXTZ6JiHQpq5shyutC97vIw92Aybg-rWSQEkcaCqiMtqqPfTDVaD7kjD3HYWui6K0zryvhpF9EiSGQR5wWys1Re6SUKfPlrcXLSb5MC-niRRiPnQ77Pqyn4BReRcgoJQ1r0Sp2grRBn0JVedmoTCvQIX-jT-zqvdBEGyEEC3qowjzpctDHLefT1cimD_1Mgm" alt="VOX gece çalışma atmosferi" class="w-full h-full object-cover object-center scale-105">
+      <div class="absolute inset-0" style="background: radial-gradient(circle at 50% 45%, rgba(10, 13, 11, 0.62) 0%, rgba(10, 13, 11, 0.78) 65%, rgba(10, 13, 11, 0.94) 100%);"></div>
+      <div class="absolute inset-x-0 bottom-0 h-32" style="background: linear-gradient(to bottom, rgba(10, 13, 11, 0) 0%, #0a0d0b 100%);"></div>
+    </div>
+
+    <!-- 1. TOP HEADER BAR (Brand Left + Session Mode Switcher Center) -->
+    <header class="relative z-20 w-full px-6 md:px-10 pt-6 pb-2 flex items-center justify-between">
+      <!-- Top-Left Brand Header -->
+      <a href="#focus-stage" class="flex items-center gap-3 group">
+        <span class="font-display text-headline-sm font-bold tracking-tight text-white">VOX</span>
+        <span class="vox-glass-subtle px-2.5 py-1 rounded-full text-label-sm font-medium text-white/90 tracking-wide">
+          Odaklan
+        </span>
+      </a>
+
+      <!-- Top-Center Session Mode Switcher -->
+      <nav aria-label="Odaklanma Modları" class="flex items-center gap-6 md:gap-8">
+        <button type="button" data-mode="focus" class="mode-tab relative pb-2 flex items-center gap-2 text-body-sm font-medium text-white transition-colors">
+          <span>Odaklan</span>
+          <span class="mode-count px-1.5 py-0.5 rounded-full text-label-sm tabular-nums-strict bg-primary/20 text-emerald-glow">0</span>
+          <span class="mode-indicator absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary emerald-underline-glow"></span>
+        </button>
+
+        <button type="button" data-mode="shortBreak" class="mode-tab relative pb-2 flex items-center gap-2 text-body-sm font-medium text-white/60 hover:text-white transition-colors">
+          <span>Kısa Mola</span>
+          <span class="mode-count px-1.5 py-0.5 rounded-full text-label-sm tabular-nums-strict bg-white/10 text-white/70">0</span>
+          <span class="mode-indicator hidden absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary emerald-underline-glow"></span>
+        </button>
+
+        <button type="button" data-mode="longBreak" class="mode-tab relative pb-2 flex items-center gap-2 text-body-sm font-medium text-white/60 hover:text-white transition-colors">
+          <span>Uzun Mola</span>
+          <span class="mode-count px-1.5 py-0.5 rounded-full text-label-sm tabular-nums-strict bg-white/10 text-white/70">0</span>
+          <span class="mode-indicator hidden absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-primary emerald-underline-glow"></span>
+        </button>
+      </nav>
+
+      <!-- Right Spacer for Visual Balance -->
+      <div class="hidden md:flex items-center justify-end w-28">
+        <button type="button" id="zen-fullscreen-btn" title="Tam Ekran Modu" class="vox-glass-subtle w-9 h-9 rounded-full flex items-center justify-center text-white/70 hover:text-white transition-colors">
+          <span class="material-symbols-outlined text-[18px]">fullscreen</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3. LEFT-EDGE FLOATING VERTICAL ICON RAIL -->
+    <aside aria-label="Hızlı Araçlar" class="hidden md:flex flex-col items-center gap-2 vox-glass rounded-full py-3 px-2 fixed left-6 top-1/2 -translate-y-1/2 z-30 shadow-xl">
+      <button type="button" data-rail-panel="stats" title="İstatistikler ve Başarımlar" class="rail-btn w-10 h-10 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">emoji_events</span>
+      </button>
+
+      <button type="button" data-rail-panel="streak" title="Günlük Seri" class="rail-btn relative w-10 h-10 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">local_fire_department</span>
+        <span class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-primary text-on-primary text-[10px] font-bold flex items-center justify-center tabular-nums-strict">0</span>
+      </button>
+
+      <button type="button" data-rail-panel="theme" title="Arka Plan ve Tema Seçimi" class="rail-btn w-10 h-10 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">palette</span>
+      </button>
+
+      <a href="#news-feed" title="Hızlı Gündem Özeti ve Haber Akışı" class="w-10 h-10 rounded-full flex items-center justify-center text-white/70 hover:text-emerald-glow hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">newspaper</span>
+      </a>
+
+      <button type="button" data-rail-panel="settings" title="Süre ve Bildirim Ayarları" class="rail-btn w-10 h-10 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">settings</span>
+      </button>
+    </aside>
+
+    <!-- 4. CENTERPIECE: CIRCULAR POMODORO TIMER + MOTIVATIONAL QUOTE -->
+    <main class="relative z-20 flex-1 flex flex-col items-center justify-center px-6 py-4">
+      <!-- Circular Progress Ring (~280px diameter) -->
+      <div class="relative w-[280px] h-[280px] flex items-center justify-center">
+        <svg class="w-full h-full -rotate-90" viewBox="0 0 280 280" aria-hidden="true">
+          <!-- Subtle dark-glass track -->
+          <circle cx="140" cy="140" r="128" fill="rgba(16, 23, 18, 0.36)" stroke="rgba(255, 255, 255, 0.10)" stroke-width="6"></circle>
+          <!-- Luminous VOX emerald progress arc -->
+          <circle id="timer-progress-ring" cx="140" cy="140" r="128" fill="none" stroke="#10b981" stroke-width="6" stroke-linecap="round" stroke-dasharray="804.25" stroke-dashoffset="16" class="emerald-ring-glow transition-[stroke-dashoffset] duration-500 ease-out" style="transform-box: fill-box; transform-origin: center;"></circle>
+        </svg>
+
+        <!-- Inside Ring: Timer & Status Pill -->
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-3">
+          <div id="main-timer-display" class="text-[64px] leading-none font-bold tracking-tight text-white tabular-nums-strict select-none">
+            24:58
+          </div>
+
+          <div class="vox-glass-subtle px-3.5 py-1.5 rounded-full flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-glow shadow-[0_0_8px_#34d399]"></span>
+            <span id="timer-status-label" class="text-label-sm font-medium text-white/90">
+              Odaklanma seansı
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Centered 2-line Italic Serif Motivational Quote -->
+      <div class="group relative mt-8 max-w-md flex items-center justify-center gap-2">
+        <p id="quote-text" class="font-display italic text-title-lg md:text-headline-sm font-normal text-white/90 text-center leading-snug text-pretty">
+          “Geleceğinin sırrı, günlük rutininde saklıdır.”
+        </p>
+
+        <!-- Subtle Hover Utility Icons -->
+        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+          <button type="button" id="refresh-quote-btn" title="Alıntıyı Yenile" class="w-7 h-7 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-colors">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+          </button>
+          <button type="button" id="edit-quote-btn" title="Özel Alıntı Yaz" class="w-7 h-7 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-colors">
+            <span class="material-symbols-outlined text-[16px]">edit</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- 5. BOTTOM-CENTER FLOATING CONTROL DOCK & 6. SUBTLE SCROLL CUE -->
+    <footer class="relative z-20 w-full pb-6 pt-2 px-6 flex flex-col items-center gap-4">
+      <!-- Floating 5-Control Dock -->
+      <div class="vox-glass rounded-full px-3 py-2 flex items-center gap-2 md:gap-3 shadow-2xl">
+        <!-- 1) Müzik -->
+        <button type="button" id="toggle-music-btn" class="px-3.5 py-2 rounded-full flex items-center gap-2 text-body-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors">
+          <span class="material-symbols-outlined text-[18px] text-emerald-glow">music_note</span>
+          <span>Müzik</span>
+        </button>
+
+        <!-- 2) Complete / Finish Session -->
+        <button type="button" id="stop-timer-btn" title="Seansı Tamamla / Sıfırla" class="w-10 h-10 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+          <span class="material-symbols-outlined text-[18px]">stop</span>
+        </button>
+
+        <!-- 3) Primary Large Pill CTA: Duraklat / Başlat -->
+        <button type="button" id="primary-toggle-btn" class="px-7 py-2.5 rounded-full bg-primary hover:bg-primary-hover text-on-primary text-body-sm font-semibold tracking-tight transition-colors shadow-[0_0_20px_rgba(16,185,129,0.35)]">
+          Duraklat
+        </button>
+
+        <!-- 4) Pop-up / Picture-in-Picture Timer -->
+        <button type="button" id="pip-timer-btn" title="Yüzen Mini Zamanlayıcı" class="w-10 h-10 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/10 transition-colors">
+          <span class="material-symbols-outlined text-[18px]">picture_in_picture_alt</span>
+        </button>
+
+        <!-- 5) Görevler -->
+        <button type="button" id="toggle-tasks-btn" class="px-3.5 py-2 rounded-full flex items-center gap-2 text-body-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors">
+          <span class="material-symbols-outlined text-[18px] text-emerald-glow">checklist</span>
+          <span>Görevler</span>
+        </button>
+      </div>
+
+      <!-- 6. Subtle Bottom Scroll Cue to VOX News Feed -->
+      <a href="#news-feed" class="vox-glass-subtle px-4 py-1.5 rounded-full flex items-center gap-2 text-label-sm font-medium text-white/75 hover:text-white transition-colors">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-glow"></span>
+        <span>Gündem &amp; Haber Akışı</span>
+        <span class="material-symbols-outlined text-[15px]">arrow_downward</span>
+      </a>
+    </footer>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- FLOATING POPOVERS & DRAWERS (MUSIC, TASKS, PIP, RAIL)     -->
+  <!-- ========================================================= -->
+
+  <!-- Floating Ambient Music Popover -->
+  <div id="music-popover" class="hidden fixed bottom-28 left-1/2 -translate-x-1/2 z-40 w-80 vox-glass rounded-xl p-4 shadow-2xl">
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-[18px] text-emerald-glow">headphones</span>
+        <span class="text-body-sm font-semibold text-white">Ortam Sesleri</span>
+      </div>
+      <button type="button" data-close-popover="music-popover" class="text-white/60 hover:text-white">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+    <div class="flex flex-col gap-2">
+      <button type="button" class="sound-option w-full px-3 py-2.5 rounded-lg bg-primary/15 border border-primary/40 flex items-center justify-between text-left">
+        <span class="text-body-sm font-medium text-white">Gece Yağmuru</span>
+        <span class="text-label-sm text-emerald-glow">Çalıyor</span>
+      </button>
+      <button type="button" class="sound-option w-full px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-between text-left transition-colors">
+        <span class="text-body-sm font-medium text-white/85">Kütüphane Sessizliği</span>
+        <span class="text-label-sm text-white/50">Seç</span>
+      </button>
+      <button type="button" class="sound-option w-full px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-between text-left transition-colors">
+        <span class="text-body-sm font-medium text-white/85">Lo-Fi Derin Odak</span>
+        <span class="text-label-sm text-white/50">Seç</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Right-Hand Floating Tasks Drawer -->
+  <aside id="tasks-drawer" class="hidden fixed right-6 top-20 bottom-24 z-40 w-80 vox-glass rounded-xl p-5 flex flex-col justify-between shadow-2xl">
+    <div class="flex flex-col gap-4 overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-[18px] text-emerald-glow">checklist</span>
+          <h2 class="text-body-md font-semibold text-white">Odak Görevleri</h2>
+        </div>
+        <button type="button" data-close-popover="tasks-drawer" class="text-white/60 hover:text-white">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <ul id="task-list" class="flex flex-col gap-2">
+        <li class="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10">
+          <input type="checkbox" class="rounded border-white/25 bg-transparent text-primary focus:ring-primary">
+          <span class="text-body-sm text-white/90">Sabah ekonomi bülteni özetini oku</span>
+        </li>
+        <li class="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10">
+          <input type="checkbox" checked class="rounded border-white/25 bg-transparent text-primary focus:ring-primary">
+          <span class="text-body-sm text-white/50 line-through">Haftalık ürün yol haritasını gözden geçir</span>
+        </li>
+        <li class="flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10">
+          <input type="checkbox" class="rounded border-white/25 bg-transparent text-primary focus:ring-primary">
+          <span class="text-body-sm text-white/90">Q4 sunum notlarını tamamla</span>
+        </li>
+      </ul>
+    </div>
+
+    <form id="add-task-form" class="mt-4 flex items-center gap-2">
+      <input id="new-task-input" type="text" placeholder="Yeni görev ekle..." class="flex-1 rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-body-sm text-white placeholder-white/40 focus:border-primary focus:ring-0">
+      <button type="submit" class="px-3 py-2 rounded-lg bg-primary hover:bg-primary-hover text-on-primary text-label-sm font-semibold transition-colors">
+        Ekle
+      </button>
+    </form>
+  </aside>
+
+  <!-- Picture-in-Picture Floating Mini Timer -->
+  <div id="pip-widget" class="hidden fixed bottom-6 right-6 z-50 vox-glass rounded-xl px-4 py-3 flex items-center gap-4 shadow-2xl">
+    <div class="flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-glow"></span>
+      <span id="pip-timer-display" class="text-body-md font-bold text-white tabular-nums-strict">24:58</span>
+    </div>
+    <button type="button" id="pip-toggle-btn" class="px-3 py-1 rounded-full bg-primary text-on-primary text-label-sm font-semibold">
+      Duraklat
+    </button>
+    <button type="button" data-close-popover="pip-widget" class="text-white/60 hover:text-white">
+      <span class="material-symbols-outlined text-[16px]">close</span>
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- BELOW THE FOLD: SEAMLESS VOX NEWS FEED SECTION            -->
+  <!-- ========================================================= -->
+  <section id="news-feed" class="relative z-20 bg-obsidian min-h-[1024px] w-full border-t border-white/10 pb-24" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Compact Top Sticky Bar -->
+    <div class="sticky top-0 z-30 w-full vox-glass border-x-0 border-t-0 border-b border-white/10">
+      <div class="max-w-6xl mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <!-- Left: Mini Running Timer -->
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-obsidian-card border border-white/10">
+            <span class="w-2 h-2 rounded-full bg-emerald-glow"></span>
+            <span id="sticky-timer-display" class="text-body-sm font-semibold text-white tabular-nums-strict">24:58</span>
+            <span class="text-white/30">•</span>
+            <span id="sticky-mode-label" class="text-label-sm text-white/75">Odaklan</span>
+          </div>
+          <button type="button" id="sticky-toggle-btn" class="px-3.5 py-1.5 rounded-full bg-primary hover:bg-primary-hover text-on-primary text-label-sm font-semibold transition-colors">
+            Duraklat
+          </button>
+        </div>
+
+        <!-- Right: Category Tabs -->
+        <nav aria-label="Haber Kategorileri" class="flex items-center gap-2">
+          <button type="button" data-category="Tümü" class="cat-tab px-3.5 py-1.5 rounded-full text-label-sm font-medium bg-primary text-on-primary transition-colors">
+            Gündem
+          </button>
+          <button type="button" data-category="Ekonomi" class="cat-tab px-3.5 py-1.5 rounded-full text-label-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors">
+            Ekonomi
+          </button>
+          <button type="button" data-category="Teknoloji" class="cat-tab px-3.5 py-1.5 rounded-full text-label-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors">
+            Teknoloji
+          </button>
+          <button type="button" data-category="Canlı TV" class="cat-tab px-3.5 py-1.5 rounded-full text-label-sm font-medium text-white/70 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-glow"></span>
+            <span>Canlı TV</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Main Editorial News Grid -->
+    <div class="max-w-6xl mx-auto px-6 py-10">
+      <div class="flex items-end justify-between mb-8">
+        <div>
+          <h2 class="font-display text-headline-lg font-semibold text-white text-balance">
+            VOX Akıllı Gündem Özeti
+          </h2>
+          <p class="mt-1 text-body-sm text-text-secondary text-pretty">
+            Mola aralarında gürültüden arındırılmış, yapay zeka destekli Türkiye ve dünya özetleri.
+          </p>
+        </div>
+        <a href="#focus-stage" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-white/10 text-label-sm text-white/80 hover:text-white hover:bg-white/5 transition-colors">
+          <span class="material-symbols-outlined text-[16px]">arrow_upward</span>
+          <span>Odak Alanına Dön</span>
+        </a>
+      </div>
+
+      <!-- 3-Column Bento/Editorial Grid -->
+      <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+
+        <!-- Card 1: Ekonomi -->
+        <article data-news-cat="Ekonomi" class="news-card h-full bg-obsidian-card border border-white/10 rounded-xl overflow-hidden flex flex-col justify-between hover:border-primary/40 transition-colors">
+          <div>
+            <div class="relative aspect-video w-full overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrB2VRMf5Bqa4YamlJFuvglUEy4qHF11hRBEvHnfHwhklsuaiopV7xvchu5tD8wgfZWHsNvJgrMjFL5Tc2HdNtVGRCqIDThoZoUtsc_L0iFlxk0BCRz1k5HYAPI9Yj4WvbE7Kp2w_6EJn_5X1ZhrzIqh_QZnQm9ue91FyI5IEhxXOWH7jLptI5zuwge9pU1t4rZgeJeidP7hsV_4e9OidPNQEeSz9xgQyTwJqZRoOpV6HM70x4nSgnf4iQU" alt="İstanbul finans merkezi akşam görünümü" class="w-full h-full object-cover">
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full vox-glass text-label-sm font-medium text-emerald-glow">
+                Ekonomi
+              </span>
+            </div>
+            <div class="p-5">
+              <h3 class="text-title-lg font-display font-semibold text-white leading-snug text-balance">
+                Merkez Bankası yıl sonu enflasyon tahminini güncelledi
+              </h3>
+              <p class="mt-2.5 text-body-sm text-text-secondary line-clamp-2 text-pretty">
+                Sıkı para politikasının gecikmeli etkileriyle birlikte hizmet enflasyonundaki katılığın son çeyrekte belirgin biçimde yumuşaması bekleniyor.
+              </p>
+            </div>
+          </div>
+          <div class="px-5 pb-5 pt-2 flex items-center justify-between border-t border-white/5">
+            <span class="text-label-sm text-text-secondary">2 dk okuma</span>
+            <div class="flex items-center gap-2">
+              <button type="button" title="Sesli Dinle" class="listen-btn w-8 h-8 rounded-full bg-white/5 hover:bg-primary/20 text-white/75 hover:text-emerald-glow flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">headphones</span>
+              </button>
+              <button type="button" title="Kaydet" class="bookmark-btn w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/75 hover:text-white flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">bookmark</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 2: Teknoloji -->
+        <article data-news-cat="Teknoloji" class="news-card h-full bg-obsidian-card border border-white/10 rounded-xl overflow-hidden flex flex-col justify-between hover:border-primary/40 transition-colors">
+          <div>
+            <div class="relative aspect-video w-full overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiZBAhGs9QdsP2jyMhdPghzLs8RpvetZ9imbfmSvvb5Gtcj-zBc_VpjhjPVhCxhkXQryQgaxGktSUspzkHPMC89WVlkTCufqpmPprpGR7m0fMvyRAuVHJEmE_VGEQYhTY6-1pnYBzASOlNkN3YBzyxDIV88ZaP9xlo1rmJt1dDPf46r3vhnQUpvX3j7v79NOlUBDkqFeTAy3WOjfSJTMVQ5y6KfbwqLXU1AcscW5qG4oh9Hy9rdKHn" alt="Modern yapay zeka veri merkezi donanımı" class="w-full h-full object-cover">
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full vox-glass text-label-sm font-medium text-emerald-glow">
+                Teknoloji
+              </span>
+            </div>
+            <div class="p-5">
+              <h3 class="text-title-lg font-display font-semibold text-white leading-snug text-balance">
+                Yerli açık kaynaklı Türkçe dil modeli araştırmacıların erişimine açıldı
+              </h3>
+              <p class="mt-2.5 text-body-sm text-text-secondary line-clamp-2 text-pretty">
+                Düşük gecikmeli çıkarım mimarisiyle geliştirilen model, akademik ve ticari uygulamalarda Türkçe anlama başarımını üst seviyeye taşıyor.
+              </p>
+            </div>
+          </div>
+          <div class="px-5 pb-5 pt-2 flex items-center justify-between border-t border-white/5">
+            <span class="text-label-sm text-text-secondary">3 dk okuma</span>
+            <div class="flex items-center gap-2">
+              <button type="button" title="Sesli Dinle" class="listen-btn w-8 h-8 rounded-full bg-white/5 hover:bg-primary/20 text-white/75 hover:text-emerald-glow flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">headphones</span>
+              </button>
+              <button type="button" title="Kaydet" class="bookmark-btn w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/75 hover:text-white flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">bookmark</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 3: Gündem -->
+        <article data-news-cat="Gündem" class="news-card h-full bg-obsidian-card border border-white/10 rounded-xl overflow-hidden flex flex-col justify-between hover:border-primary/40 transition-colors">
+          <div>
+            <div class="relative aspect-video w-full overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAXI2gVtizGibELaKsMSfJxwyFI5BxB_NnfftQt2R0Yt7PN3bs-WuG5eto2ABYnbSeBH8JWQDFYD5wfO_Nvk4q1LpobAX8mFxfKZmW4cEyOB9FBNeqQMT0CUwCzQJ2L4w6OCC1j1cAtrTzWiM_UKpmmG8c5G0j3mNszsYODBpGeog2B-Ku3wfrOG_fVy2mjTZiMrfwCrE7T-5gk5AKVE7yiYWwR7kI-5PBsinB3VBlSbZbd9E7nCX8gZg" alt="Boğaz köprüsü ve akşam silüeti" class="w-full h-full object-cover">
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full vox-glass text-label-sm font-medium text-emerald-glow">
+                Gündem
+              </span>
+            </div>
+            <div class="p-5">
+              <h3 class="text-title-lg font-display font-semibold text-white leading-snug text-balance">
+                Büyükşehirlerde yeni nesil raylı sistem entegrasyonu devreye alınıyor
+              </h3>
+              <p class="mt-2.5 text-body-sm text-text-secondary line-clamp-2 text-pretty">
+                Aktarma sürelerini yüzde otuz azaltmayı hedefleyen akıllı sinyalizasyon ve tek kart geçiş altyapısı bu hafta test edilecek.
+              </p>
+            </div>
+          </div>
+          <div class="px-5 pb-5 pt-2 flex items-center justify-between border-t border-white/5">
+            <span class="text-label-sm text-text-secondary">2 dk okuma</span>
+            <div class="flex items-center gap-2">
+              <button type="button" title="Sesli Dinle" class="listen-btn w-8 h-8 rounded-full bg-white/5 hover:bg-primary/20 text-white/75 hover:text-emerald-glow flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">headphones</span>
+              </button>
+              <button type="button" title="Kaydet" class="bookmark-btn w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/75 hover:text-white flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">bookmark</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 4: Teknoloji / Enerji -->
+        <article data-news-cat="Teknoloji" class="news-card h-full bg-obsidian-card border border-white/10 rounded-xl overflow-hidden flex flex-col justify-between hover:border-primary/40 transition-colors">
+          <div>
+            <div class="relative aspect-video w-full overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBqXZWgjSQJA9PjvQ9XSHz_haon0O2m9aSbHrgEQQyAf_gIaigr86ZkGaPtXMpMDEONfazMAqIfWCzYTSMdvKf1b9jIYEmnyGTuZMC8LNxVnWPib00JnSbYup1jkDjcyZZq_HxP4d67TruuL2BrAvoGV0qQZh8efOfvfpJ4T6YzVHRQIpXjz5cOMCpBMEWbTJuY0e61NbzRK3ePOirQyih77JxjMIiMwaDVDNYQF7-rmlH0vIAwHLP48yLo" alt="Temiz enerji güneş panelleri ve gözlemevi" class="w-full h-full object-cover">
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full vox-glass text-label-sm font-medium text-emerald-glow">
+                Teknoloji
+              </span>
+            </div>
+            <div class="p-5">
+              <h3 class="text-title-lg font-display font-semibold text-white leading-snug text-balance">
+                Anadolu’da kurulan depolamalı güneş enerjisi santralleri rekor kırdı
+              </h3>
+              <p class="mt-2.5 text-body-sm text-text-secondary line-clamp-2 text-pretty">
+                Yeni nesil batarya depolama üniteleri sayesinde akşam saatlerindeki pik talep yenilenebilir kaynaklardan kesintisiz karşılandı.
+              </p>
+            </div>
+          </div>
+          <div class="px-5 pb-5 pt-2 flex items-center justify-between border-t border-white/5">
+            <span class="text-label-sm text-text-secondary">4 dk okuma</span>
+            <div class="flex items-center gap-2">
+              <button type="button" title="Sesli Dinle" class="listen-btn w-8 h-8 rounded-full bg-white/5 hover:bg-primary/20 text-white/75 hover:text-emerald-glow flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">headphones</span>
+              </button>
+              <button type="button" title="Kaydet" class="bookmark-btn w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/75 hover:text-white flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">bookmark</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 5: Ekonomi / Medya -->
+        <article data-news-cat="Ekonomi" class="news-card h-full bg-obsidian-card border border-white/10 rounded-xl overflow-hidden flex flex-col justify-between hover:border-primary/40 transition-colors">
+          <div>
+            <div class="relative aspect-video w-full overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAKstVtOVQl03mjSArv6WbRtHYEhFlKMQutrNMYVmz5M0EG04TykTRqo1KR7jRbT0nEYOiWQuA82CaI37lT2GT5rYY68-wK8q6-sBi-QWYPg3dtBITlGBjTmeupaMjsenopH1LyVfq9vix9qLAhLApqBG5TsrHAkNJrMisdp-SVngekLdqwY-uiW2u47C6oee2j0cqG5BH7FN7JgIFN-uptTNYrG-VjM2l1BXuLJl7_cmZcjt415Gjh-k7M" alt="Modern podcast ve sesli yayın stüdyosu" class="w-full h-full object-cover">
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full vox-glass text-label-sm font-medium text-emerald-glow">
+                Ekonomi
+              </span>
+            </div>
+            <div class="p-5">
+              <h3 class="text-title-lg font-display font-semibold text-white leading-snug text-balance">
+                Dijital sesli yayıncılık ve abonelik ekonomisi yüzde 42 büyüdü
+              </h3>
+              <p class="mt-2.5 text-body-sm text-text-secondary line-clamp-2 text-pretty">
+                Kullanıcıların günlük işe gidiş saatlerinde kısa özet bültenlere yönelmesi, mikro-abonelik modellerini medya sektörünün odağına taşıdı.
+              </p>
+            </div>
+          </div>
+          <div class="px-5 pb-5 pt-2 flex items-center justify-between border-t border-white/5">
+            <span class="text-label-sm text-text-secondary">3 dk okuma</span>
+            <div class="flex items-center gap-2">
+              <button type="button" title="Sesli Dinle" class="listen-btn w-8 h-8 rounded-full bg-white/5 hover:bg-primary/20 text-white/75 hover:text-emerald-glow flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">headphones</span>
+              </button>
+              <button type="button" title="Kaydet" class="bookmark-btn w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/75 hover:text-white flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">bookmark</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card 6: Canlı TV -->
+        <article data-news-cat="Canlı TV" class="news-card h-full bg-obsidian-card border border-white/10 rounded-xl overflow-hidden flex flex-col justify-between hover:border-primary/40 transition-colors">
+          <div>
+            <div class="relative aspect-video w-full overflow-hidden">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBS7-K2pjZmPu9TxqstUOjmfYQwiWrET4jrKHxkaRZk0cp-OeBerI4jMRcquGbDKWkpTe_x7IZt1-kWcEIzAX1scBGZEuZ_6sVGNsX37IxPz5FaLjojBRovp9Yg8iFuN9qEkrAGsum7WVzwSG9Phenu4LVnrdJkQpnaDXrm2Ok8EmIBxrR9om3F7fBJmnLNK0f-4RtgtNfj1cy-TD9cib1r-5ZyOsQ8ye3nQmJp0kifZEzxj_qqiEo" alt="Canlı haber stüdyosu reji odası" class="w-full h-full object-cover">
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full vox-glass text-label-sm font-medium text-emerald-glow flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-glow"></span>
+                <span>Canlı TV</span>
+              </span>
+            </div>
+            <div class="p-5">
+              <h3 class="text-title-lg font-display font-semibold text-white leading-snug text-balance">
+                VOX Akşam Bülteni: Piyasa kapanışı ve günün öne çıkan başlıkları
+              </h3>
+              <p class="mt-2.5 text-body-sm text-text-secondary line-clamp-2 text-pretty">
+                Borsa İstanbul kapanış verileri, küresel teknoloji gündemi ve yarının kritik ekonomik takvimi canlı yayında özetleniyor.
+              </p>
+            </div>
+          </div>
+          <div class="px-5 pb-5 pt-2 flex items-center justify-between border-t border-white/5">
+            <span class="text-label-sm text-emerald-glow font-medium">Şimdi Yayında</span>
+            <div class="flex items-center gap-2">
+              <button type="button" title="Canlı Dinle" class="listen-btn w-8 h-8 rounded-full bg-primary/20 text-emerald-glow hover:bg-primary hover:text-on-primary flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+              </button>
+              <button type="button" title="Kaydet" class="bookmark-btn w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/75 hover:text-white flex items-center justify-center transition-colors">
+                <span class="material-symbols-outlined text-[18px]">bookmark</span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Workspace Logic -->
+  <script>
+    (function () {
+      const MODES = {
+        focus: { seconds: 25 * 60, label: 'Odaklanma seansı', short: 'Odaklan' },
+        shortBreak: { seconds: 5 * 60, label: 'Kısa mola', short: 'Kısa Mola' },
+        longBreak: { seconds: 15 * 60, label: 'Uzun mola', short: 'Uzun Mola' }
+      };
+
+      const QUOTES = [
+        '“Geleceğinin sırrı, günlük rutininde saklıdır.”',
+        '“Derin odaklanma, gürültülü dünyada en nadir süper güçtür.”',
+        '“Küçük adımların disiplini, büyük işlerin sessiz mimarıdır.”',
+        '“Zihnini tek bir noktaya topladığında zaman genişler.”'
+      ];
+
+      let currentMode = 'focus';
+      let totalSeconds = MODES.focus.seconds;
+      let remainingSeconds = 24 * 60 + 58; // Initial display 24:58
+      let isRunning = true;
+      let timerInterval = null;
+      let quoteIndex = 0;
+
+      const CIRCUMFERENCE = 2 * Math.PI * 128; // ~804.25
+      const ringEl = document.getElementById('timer-progress-ring');
+      const mainDisplay = document.getElementById('main-timer-display');
+      const stickyDisplay = document.getElementById('sticky-timer-display');
+      const pipDisplay = document.getElementById('pip-timer-display');
+      const statusLabel = document.getElementById('timer-status-label');
+      const stickyModeLabel = document.getElementById('sticky-mode-label');
+
+      const primaryBtn = document.getElementById('primary-toggle-btn');
+      const stickyBtn = document.getElementById('sticky-toggle-btn');
+      const pipBtn = document.getElementById('pip-toggle-btn');
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function renderTimer() {
+        const formatted = formatTime(remainingSeconds);
+        mainDisplay.textContent = formatted;
+        stickyDisplay.textContent = formatted;
+        pipDisplay.textContent = formatted;
+
+        const progress = Math.max(0, Math.min(1, 1 - remainingSeconds / totalSeconds));
+        const offset = CIRCUMFERENCE * progress;
+        ringEl.style.strokeDashoffset = String(offset);
+
+        const btnText = isRunning ? 'Duraklat' : 'Başlat';
+        primaryBtn.textContent = btnText;
+        stickyBtn.textContent = btnText;
+        pipBtn.textContent = btnText;
+      }
+
+      function toggleTimer() {
+        isRunning = !isRunning;
+        renderTimer();
+      }
+
+      function tick() {
+        if (!isRunning) return;
+        if (remainingSeconds > 0) {
+          remainingSeconds -= 1;
+          renderTimer();
+        } else {
+          isRunning = false;
+          renderTimer();
+        }
+      }
+
+      timerInterval = setInterval(tick, 1000);
+
+      primaryBtn.addEventListener('click', toggleTimer);
+      stickyBtn.addEventListener('click', toggleTimer);
+      pipBtn.addEventListener('click', toggleTimer);
+
+      document.getElementById('stop-timer-btn').addEventListener('click', function () {
+        isRunning = false;
+        remainingSeconds = totalSeconds;
+        renderTimer();
+      });
+
+      // Session Mode Switcher
+      document.querySelectorAll('.mode-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const mode = tab.getAttribute('data-mode');
+          if (!MODES[mode]) return;
+          currentMode = mode;
+          totalSeconds = MODES[mode].seconds;
+          remainingSeconds = totalSeconds;
+          isRunning = false;
+
+          statusLabel.textContent = MODES[mode].label;
+          stickyModeLabel.textContent = MODES[mode].short;
+
+          document.querySelectorAll('.mode-tab').forEach(function (t) {
+            const active = t.getAttribute('data-mode') === mode;
+            t.classList.toggle('text-white', active);
+            t.classList.toggle('text-white/60', !active);
+            const indicator = t.querySelector('.mode-indicator');
+            const badge = t.querySelector('.mode-count');
+            if (indicator) indicator.classList.toggle('hidden', !active);
+            if (badge) {
+              badge.classList.toggle('bg-primary/20', active);
+              badge.classList.toggle('text-emerald-glow', active);
+              badge.classList.toggle('bg-white/10', !active);
+              badge.classList.toggle('text-white/70', !active);
+            }
+          });
+          renderTimer();
+        });
+      });
+
+      // Quote refresh & edit
+      const quoteEl = document.getElementById('quote-text');
+      document.getElementById('refresh-quote-btn').addEventListener('click', function () {
+        quoteIndex = (quoteIndex + 1) % QUOTES.length;
+        quoteEl.textContent = QUOTES[quoteIndex];
+      });
+      document.getElementById('edit-quote-btn').addEventListener('click', function () {
+        const custom = window.prompt('Kendi odak sözünü yaz:', quoteEl.textContent.replace(/[“”]/g, ''));
+        if (custom && custom.trim()) {
+          quoteEl.textContent = '“' + custom.trim() + '”';
+        }
+      });
+
+      // Popovers & Drawers
+      function toggleEl(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden');
+      }
+
+      document.getElementById('toggle-music-btn').addEventListener('click', function () {
+        toggleEl('music-popover');
+      });
+      document.getElementById('toggle-tasks-btn').addEventListener('click', function () {
+        toggleEl('tasks-drawer');
+      });
+      document.getElementById('pip-timer-btn').addEventListener('click', function () {
+        toggleEl('pip-widget');
+      });
+
+      document.querySelectorAll('[data-close-popover]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = document.getElementById(btn.getAttribute('data-close-popover'));
+          if (target) target.classList.add('hidden');
+        });
+      });
+
+      // Add Task
+      const taskForm = document.getElementById('add-task-form');
+      const taskInput = document.getElementById('new-task-input');
+      const taskList = document.getElementById('task-list');
+      taskForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const val = taskInput.value.trim();
+        if (!val) return;
+        const li = document.createElement('li');
+        li.className = 'flex items-center gap-3 p-3 rounded-lg bg-white/5 border border-white/10';
+        li.innerHTML =
+          '<input type="checkbox" class="rounded border-white/25 bg-transparent text-primary focus:ring-primary" />' +
+          '<span class="text-body-sm text-white/90"></span>';
+        li.querySelector('span').textContent = val;
+        taskList.appendChild(li);
+        taskInput.value = '';
+      });
+
+      // News Category Filtering
+      document.querySelectorAll('.cat-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const cat = btn.getAttribute('data-category');
+          document.querySelectorAll('.cat-tab').forEach(function (b) {
+            const isAct = b.getAttribute('data-category') === cat;
+            b.classList.toggle('bg-primary', isAct);
+            b.classList.toggle('text-on-primary', isAct);
+            b.classList.toggle('text-white/70', !isAct);
+          });
+
+          document.querySelectorAll('.news-card').forEach(function (card) {
+            const cardCat = card.getAttribute('data-news-cat');
+            const show = cat === 'Tümü' || cardCat === cat;
+            card.classList.toggle('hidden', !show);
+          });
+        });
+      });
+
+      // Bookmark toggle
+      document.querySelectorAll('.bookmark-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          btn.classList.toggle('text-emerald-glow');
+          btn.classList.toggle('text-white/75');
+        });
+      });
+
+      renderTimer();
+    })();
+  </script>
+
+
+</body></html>

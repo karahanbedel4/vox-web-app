@@ -471,9 +471,34 @@ export default function App() {
               />
             }
           >
-            {/* Default Root Route -> Haber Akışı (Gündem) */}
+            {/* Default Root Route -> VOX Zen Odaklanma & Akıllı Gündem */}
             <RouterRoute
               path="/"
+              element={
+                <FocusTab
+                  articles={articles}
+                  bookmarkedIds={bookmarkedIds}
+                  onToggleBookmark={handleToggleBookmark}
+                  onPlayArticle={handlePlayArticle}
+                  onSelectArticle={(art) => setReadingArticle(art)}
+                  onOpenPaywall={handleOpenPaywallModalWithReason}
+                  ambientChannels={ambientChannels}
+                  onToggleAmbientChannel={handleToggleAmbientChannel}
+                  onVolumeChange={handleAmbientVolumeChange}
+                  onOpenAmbientMixer={() => setIsAmbientMixerOpen(true)}
+                  onStartPlaylist={handleStartPlaylist}
+                  onNextTrack={handleNextAmbientTrack}
+                  onPrevTrack={handlePrevAmbientTrack}
+                  activePlaylistShelfId={activePlaylistShelfId}
+                  isContinuousPlaylistMode={isContinuousPlaylistMode}
+                  onToggleContinuousPlaylistMode={() => setIsContinuousPlaylistMode(prev => !prev)}
+                />
+              }
+            />
+
+            {/* Dedicated Full News Dashboard Routes */}
+            <RouterRoute
+              path="/haberler"
               element={
                 <DashboardView
                   category="Gündem"
@@ -486,7 +511,6 @@ export default function App() {
               }
             />
 
-            {/* News Dashboard Routes */}
             <RouterRoute
               path="/gundem"
               element={
@@ -544,7 +568,7 @@ export default function App() {
             />
             <RouterRoute
               path="/haber"
-              element={<RouterNavigate to="/" replace />}
+              element={<RouterNavigate to="/haberler" replace />}
             />
 
             {/* Canlı TV - Haber ve Spor Kanalları Canlı Yayınları */}

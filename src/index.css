@@ -229,5 +229,38 @@ input, textarea, [contenteditable="true"], .selectable-text, article p, article 
   animation-play-state: paused;
 }
 
+/* VOX Zen Focus Workspace Utilities */
+.font-zen-sans {
+  font-family: 'Plus Jakarta Sans', 'Geist', system-ui, -apple-system, sans-serif;
+}
 
+.font-zen-serif {
+  font-family: 'Playfair Display', Georgia, Cambria, serif;
+}
 
+.vox-zen-glass {
+  background: rgba(16, 23, 18, 0.78);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.vox-zen-glass-subtle {
+  background: rgba(16, 23, 18, 0.56);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.emerald-ring-glow {
+  filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.42));
+}
+
+.emerald-underline-glow {
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+}
+
+.tabular-nums-strict {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}

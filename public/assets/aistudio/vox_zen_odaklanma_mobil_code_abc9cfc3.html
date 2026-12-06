@@ -1,0 +1,416 @@
+<!DOCTYPE html><html lang="tr" class="dark scroll-smooth"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VOX — Zen Odaklanma (Mobil)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+tailwind.config = {
+  darkMode: 'class',
+  content: [
+    "./screens/**/*.{html,js}",
+    "./components/**/*.{html,js}",
+    "./*.html",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        primary: '#10b981',
+        'primary-hover': '#12d594',
+        'on-primary': '#000000',
+        secondary: '#45dfa4',
+        'emerald-glow': '#34d399',
+        obsidian: '#0a0d0b',
+        'obsidian-card': '#141715',
+        neutral: '#101419',
+        accent: '#003824',
+        surface: '#1e293b',
+        'on-surface': '#f8fafc',
+        'on-surface-variant': '#94a3b8',
+        'surface-dim': '#0f172a',
+        'surface-container': '#334155',
+        background: '#0a0d0b',
+        'text-primary': '#f8fafc',
+        'text-secondary': '#94a3b8',
+        'text-muted': '#64748b',
+        border: '#334155',
+        outline: '#334155',
+        'border-subtle': '#1e293b',
+        error: '#ef4444',
+        success: '#10b981',
+      },
+      fontFamily: {
+        sans: ['"Inter"', 'sans-serif'],
+        display: ['"Newsreader"', 'sans-serif'],
+        headline: ['"Newsreader"', 'sans-serif'],
+        title: ['"Newsreader"', 'sans-serif'],
+        body: ['"Inter"', 'sans-serif'],
+        label: ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '1.2', fontWeight: '700' }],
+        'display-lg-mobile': ['36px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '1.25', fontWeight: '700' }],
+        'headline-md': ['28px', { lineHeight: '1.25', fontWeight: '600' }],
+        'headline-sm': ['24px', { lineHeight: '1.3', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '1.3', fontWeight: '600' }],
+        'body-md': ['16px', { lineHeight: '1.5', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '1.5', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '1.5', fontWeight: '500' }],
+      },
+      borderRadius: {
+        sm: '2px',
+        DEFAULT: '4px',
+        md: '6px',
+        lg: '8px',
+        xl: '12px',
+        full: '9999px',
+      },
+      spacing: {
+        xs: '4px',
+        sm: '8px',
+        md: '16px',
+        lg: '24px',
+        xl: '32px',
+      },
+      transitionDuration: {
+        fast: '150ms',
+        standard: '250ms',
+      },
+      transitionTimingFunction: {
+        fast: 'ease-out',
+        standard: 'ease-in-out',
+      },
+    },
+  },
+  plugins: [],
+};
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    .vox-glass {
+      background: rgba(16, 23, 18, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    .vox-glass-subtle {
+      background: rgba(16, 23, 18, 0.56);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .emerald-ring-glow {
+      filter: drop-shadow(0 0 12px rgba(52, 211, 153, 0.45));
+    }
+
+    .tabular-nums-strict {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+  </style>
+</head>
+<body class="bg-obsidian text-text-primary font-body antialiased selection:bg-primary selection:text-on-primary">
+
+  <!-- ========================================================= -->
+  <!-- ABOVE THE FOLD: MOBILE 100vh IMMERSIVE FOCUS STAGE        -->
+  <!-- ========================================================= -->
+  <section id="focus-stage" class="relative min-h-[884px] w-full flex flex-col justify-between overflow-hidden pb-24" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Atmospheric dark background + charcoal vignette -->
+    <div class="absolute inset-0 z-0 pointer-events-none">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrAhsabH2RjPkNIDajjMNfpgOAnE3TXmidvQSDC9mPXxkFV0fi-DORHFXT9on53-WXTZ6JiHQpq5shyutC97vIw92Aybg-rWSQEkcaCqiMtqqPfTDVaD7kjD3HYWui6K0zryvhpF9EiSGQR5wWys1Re6SUKfPlrcXLSb5MC-niRRiPnQ77Pqyn4BReRcgoJQ1r0Sp2grRBn0JVedmoTCvQIX-jT-zqvdBEGyEEC3qowjzpctDHLefT1cimD_1Mgm" alt="VOX gece çalışma atmosferi" class="w-full h-full object-cover object-center scale-105">
+      <div class="absolute inset-0" style="background: radial-gradient(circle at 50% 42%, rgba(10, 13, 11, 0.62) 0%, rgba(10, 13, 11, 0.80) 65%, rgba(10, 13, 11, 0.95) 100%);"></div>
+      <div class="absolute inset-x-0 bottom-0 h-28" style="background: linear-gradient(to bottom, rgba(10, 13, 11, 0) 0%, #0a0d0b 100%);"></div>
+    </div>
+
+    <!-- 1. TOP HEADER + 2. SEGMENTED MODE BAR -->
+    <header class="relative z-20 w-full px-5 pt-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <!-- VOX Logo Left -->
+        <a href="#focus-stage" class="flex items-center gap-2.5">
+          <span class="font-display text-headline-sm font-bold tracking-tight text-white">VOX</span>
+          <span class="vox-glass-subtle px-2.5 py-0.5 rounded-full text-label-sm font-medium text-white/90">
+            Odaklan
+          </span>
+        </a>
+
+        <!-- Trophy & Flame Streak Right -->
+        <div class="flex items-center gap-2">
+          <button type="button" title="Başarımlar" class="vox-glass-subtle w-9 h-9 rounded-full flex items-center justify-center text-white/80 hover:text-white transition-colors">
+            <span class="material-symbols-outlined text-[18px]">emoji_events</span>
+          </button>
+          <button type="button" title="Günlük Seri" class="vox-glass-subtle px-3 h-9 rounded-full flex items-center gap-1.5 text-white/90">
+            <span class="material-symbols-outlined text-[18px] text-emerald-glow">local_fire_department</span>
+            <span class="text-label-sm font-bold tabular-nums-strict">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Segmented Mode Bar -->
+      <nav aria-label="Odaklanma Modları" class="vox-glass rounded-full p-1 grid grid-cols-3 gap-1">
+        <button type="button" data-mode="focus" class="mode-tab py-2 px-2 rounded-full flex items-center justify-center gap-1.5 text-label-sm font-semibold bg-primary/20 text-emerald-glow border border-primary/40 transition-colors">
+          <span>Odaklan</span>
+          <span class="tabular-nums-strict">0</span>
+        </button>
+        <button type="button" data-mode="shortBreak" class="mode-tab py-2 px-2 rounded-full flex items-center justify-center gap-1.5 text-label-sm font-medium text-white/70 hover:text-white transition-colors">
+          <span>Kısa Mola</span>
+          <span class="tabular-nums-strict">0</span>
+        </button>
+        <button type="button" data-mode="longBreak" class="mode-tab py-2 px-2 rounded-full flex items-center justify-center gap-1.5 text-label-sm font-medium text-white/70 hover:text-white transition-colors">
+          <span>Uzun Mola</span>
+          <span class="tabular-nums-strict">0</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- 3. CENTER: CIRCULAR TIMER + MOTIVATIONAL QUOTE -->
+    <main class="relative z-20 flex-1 flex flex-col items-center justify-center px-5 py-4">
+      <div class="relative flex items-center justify-center" style="width: 248px; height: 248px;">
+        <svg class="w-full h-full -rotate-90" viewBox="0 0 248 248" aria-hidden="true">
+          <circle cx="124" cy="124" r="112" fill="rgba(16, 23, 18, 0.36)" stroke="rgba(255, 255, 255, 0.10)" stroke-width="6"></circle>
+          <circle id="timer-progress-ring" cx="124" cy="124" r="112" fill="none" stroke="#10b981" stroke-width="6" stroke-linecap="round" stroke-dasharray="703.72" stroke-dashoffset="64" class="emerald-ring-glow transition-[stroke-dashoffset] duration-500 ease-out" style="transform-box: fill-box; transform-origin: center;"></circle>
+        </svg>
+
+        <div class="absolute inset-0 flex flex-col items-center justify-center gap-2.5">
+          <div id="main-timer-display" class="text-[54px] leading-none font-bold tracking-tight text-white tabular-nums-strict select-none">
+            22:44
+          </div>
+          <div class="vox-glass-subtle px-3 py-1 rounded-full flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-glow shadow-[0_0_8px_#34d399]"></span>
+            <span id="timer-status-label" class="text-label-sm font-medium text-white/90">
+              Odaklanma seansı
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-Line Italic Turkish Motivational Quote -->
+      <p class="mt-6 max-w-xs font-display italic text-title-lg font-normal text-white/90 text-center leading-snug text-pretty">
+        “Geleceğinin sırrı, günlük rutininde saklıdır.”
+      </p>
+    </main>
+
+    <!-- 4. PRIMARY ACTION ROW ABOVE BOTTOM NAVIGATION -->
+    <div class="relative z-20 px-5 pb-2 flex items-center gap-3">
+      <button type="button" id="stop-timer-btn" title="Seansı Tamamla / Sıfırla" class="vox-glass w-12 h-12 rounded-full flex items-center justify-center text-white/85 hover:text-white shrink-0 transition-colors">
+        <span class="material-symbols-outlined text-[20px]">stop</span>
+      </button>
+
+      <button type="button" id="primary-toggle-btn" class="flex-1 h-12 rounded-full bg-primary hover:bg-primary-hover text-on-primary text-body-md font-semibold tracking-tight transition-colors shadow-[0_0_20px_rgba(16,185,129,0.35)]">
+        Duraklat
+      </button>
+    </div>
+  </section>
+
+  <!-- 5. FIXED BOTTOM GLASSMORPHIC DOCK (5 ICONS WITH CRISP LABELS) -->
+  <nav aria-label="Alt Gezinme" class="fixed bottom-3 inset-x-3 z-40 vox-glass rounded-2xl px-2 py-2 grid grid-cols-5 gap-1 shadow-2xl">
+    <button type="button" class="flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-white/75 hover:text-white transition-colors">
+      <span class="material-symbols-outlined text-[20px]">checklist</span>
+      <span class="text-[11px] font-medium leading-none">Görevler</span>
+    </button>
+
+    <button type="button" class="flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-white/75 hover:text-white transition-colors">
+      <span class="material-symbols-outlined text-[20px]">music_note</span>
+      <span class="text-[11px] font-medium leading-none">Müzik</span>
+    </button>
+
+    <a href="#news-feed" class="flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-emerald-glow hover:text-white transition-colors">
+      <span class="material-symbols-outlined text-[20px]">newspaper</span>
+      <span class="text-[11px] font-medium leading-none">Haberler</span>
+    </a>
+
+    <button type="button" class="flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-white/75 hover:text-white transition-colors">
+      <span class="material-symbols-outlined text-[20px]">palette</span>
+      <span class="text-[11px] font-medium leading-none">Temalar</span>
+    </button>
+
+    <button type="button" class="flex flex-col items-center justify-center gap-1 py-1 rounded-xl text-white/75 hover:text-white transition-colors">
+      <span class="material-symbols-outlined text-[20px]">settings</span>
+      <span class="text-[11px] font-medium leading-none">Ayarlar</span>
+    </button>
+  </nav>
+
+  <!-- ========================================================= -->
+  <!-- BELOW THE FOLD: MOBILE VOX NEWS FEED                      -->
+  <!-- ========================================================= -->
+  <section id="news-feed" class="relative z-20 bg-obsidian min-h-[884px] w-full border-t border-white/10 pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Sticky Mobile Timer & Filter Bar -->
+    <div class="sticky top-0 z-30 w-full vox-glass border-x-0 border-t-0 border-b border-white/10 px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-obsidian-card border border-white/10">
+        <span class="w-2 h-2 rounded-full bg-emerald-glow"></span>
+        <span id="sticky-timer-display" class="text-label-sm font-semibold text-white tabular-nums-strict">22:44</span>
+        <span class="text-white/30">•</span>
+        <span class="text-label-sm text-white/75">Odak</span>
+      </div>
+      <a href="#focus-stage" class="px-3 py-1 rounded-full bg-primary text-on-primary text-label-sm font-semibold">
+        Zamanlayıcı
+      </a>
+    </div>
+
+    <div class="px-4 py-6 flex flex-col gap-5">
+      <div>
+        <h2 class="font-display text-headline-sm font-semibold text-white text-balance">
+          VOX Akıllı Gündem
+        </h2>
+        <p class="mt-1 text-body-sm text-text-secondary text-pretty">
+          Mola aralarında hızlı özetler.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4">
+        <article class="bg-obsidian-card border border-white/10 rounded-xl overflow-hidden flex flex-col">
+          <div class="relative aspect-video w-full overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB2VRMf5Bqa4YamlJFuvglUEy4qHF11hRBEvHnfHwhklsuaiopV7xvchu5tD8wgfZWHsNvJgrMjFL5Tc2HdNtVGRCqIDThoZoUtsc_L0iFlxk0BCRz1k5HYAPI9Yj4WvbE7Kp2w_6EJn_5X1ZhrzIqh_QZnQm9ue91FyI5IEhxXOWH7jLptI5zuwge9pU1t4rZgeJeidP7hsV_4e9OidPNQEeSz9xgQyTwJqZRoOpV6HM70x4nSgnf4iQU" alt="İstanbul finans merkezi" class="w-full h-full object-cover">
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full vox-glass text-label-sm font-medium text-emerald-glow">
+              Ekonomi
+            </span>
+          </div>
+          <div class="p-4 flex flex-col gap-2">
+            <h3 class="text-title-lg font-display font-semibold text-white leading-snug text-balance">
+              Merkez Bankası yıl sonu enflasyon tahminini güncelledi
+            </h3>
+            <p class="text-body-sm text-text-secondary line-clamp-2 text-pretty">
+              Sıkı para politikasının gecikmeli etkileriyle birlikte hizmet enflasyonundaki katılığın son çeyrekte yumuşaması bekleniyor.
+            </p>
+            <div class="pt-2 flex items-center justify-between border-t border-white/5">
+              <span class="text-label-sm text-text-secondary">2 dk okuma</span>
+              <div class="flex items-center gap-2">
+                <button type="button" title="Sesli Dinle" class="w-8 h-8 rounded-full bg-white/5 text-white/80 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]">headphones</span>
+                </button>
+                <button type="button" title="Kaydet" class="w-8 h-8 rounded-full bg-white/5 text-white/80 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]">bookmark</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="bg-obsidian-card border border-white/10 rounded-xl overflow-hidden flex flex-col">
+          <div class="relative aspect-video w-full overflow-hidden">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBiZBAhGs9QdsP2jyMhdPghzLs8RpvetZ9imbfmSvvb5Gtcj-zBc_VpjhjPVhCxhkXQryQgaxGktSUspzkHPMC89WVlkTCufqpmPprpGR7m0fMvyRAuVHJEmE_VGEQYhTY6-1pnYBzASOlNkN3YBzyxDIV88ZaP9xlo1rmJt1dDPf46r3vhnQUpvX3j7v79NOlUBDkqFeTAy3WOjfSJTMVQ5y6KfbwqLXU1AcscW5qG4oh9Hy9rdKHn" alt="Yapay zeka veri merkezi" class="w-full h-full object-cover">
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full vox-glass text-label-sm font-medium text-emerald-glow">
+              Teknoloji
+            </span>
+          </div>
+          <div class="p-4 flex flex-col gap-2">
+            <h3 class="text-title-lg font-display font-semibold text-white leading-snug text-balance">
+              Yerli açık kaynaklı Türkçe dil modeli erişime açıldı
+            </h3>
+            <p class="text-body-sm text-text-secondary line-clamp-2 text-pretty">
+              Düşük gecikmeli çıkarım mimarisiyle geliştirilen model, akademik ve ticari uygulamalarda Türkçe anlama başarımını artırıyor.
+            </p>
+            <div class="pt-2 flex items-center justify-between border-t border-white/5">
+              <span class="text-label-sm text-text-secondary">3 dk okuma</span>
+              <div class="flex items-center gap-2">
+                <button type="button" title="Sesli Dinle" class="w-8 h-8 rounded-full bg-white/5 text-white/80 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]">headphones</span>
+                </button>
+                <button type="button" title="Kaydet" class="w-8 h-8 rounded-full bg-white/5 text-white/80 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]">bookmark</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const MODES = {
+        focus: { seconds: 25 * 60, label: 'Odaklanma seansı' },
+        shortBreak: { seconds: 5 * 60, label: 'Kısa mola' },
+        longBreak: { seconds: 15 * 60, label: 'Uzun mola' }
+      };
+
+      let totalSeconds = MODES.focus.seconds;
+      let remainingSeconds = 22 * 60 + 44;
+      let isRunning = true;
+
+      const CIRCUMFERENCE = 2 * Math.PI * 112;
+      const ringEl = document.getElementById('timer-progress-ring');
+      const mainDisplay = document.getElementById('main-timer-display');
+      const stickyDisplay = document.getElementById('sticky-timer-display');
+      const statusLabel = document.getElementById('timer-status-label');
+      const primaryBtn = document.getElementById('primary-toggle-btn');
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function renderTimer() {
+        const formatted = formatTime(remainingSeconds);
+        mainDisplay.textContent = formatted;
+        stickyDisplay.textContent = formatted;
+        const progress = Math.max(0, Math.min(1, 1 - remainingSeconds / totalSeconds));
+        ringEl.style.strokeDashoffset = String(CIRCUMFERENCE * progress);
+        primaryBtn.textContent = isRunning ? 'Duraklat' : 'Başlat';
+      }
+
+      setInterval(function () {
+        if (isRunning && remainingSeconds > 0) {
+          remainingSeconds -= 1;
+          renderTimer();
+        }
+      }, 1000);
+
+      primaryBtn.addEventListener('click', function () {
+        isRunning = !isRunning;
+        renderTimer();
+      });
+
+      document.getElementById('stop-timer-btn').addEventListener('click', function () {
+        isRunning = false;
+        remainingSeconds = totalSeconds;
+        renderTimer();
+      });
+
+      document.querySelectorAll('.mode-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          const mode = tab.getAttribute('data-mode');
+          if (!MODES[mode]) return;
+          totalSeconds = MODES[mode].seconds;
+          remainingSeconds = totalSeconds;
+          isRunning = false;
+          statusLabel.textContent = MODES[mode].label;
+
+          document.querySelectorAll('.mode-tab').forEach(function (t) {
+            const act = t.getAttribute('data-mode') === mode;
+            t.classList.toggle('bg-primary/20', act);
+            t.classList.toggle('text-emerald-glow', act);
+            t.classList.toggle('border', act);
+            t.classList.toggle('border-primary/40', act);
+            t.classList.toggle('font-semibold', act);
+            t.classList.toggle('text-white/70', !act);
+            t.classList.toggle('font-medium', !act);
+          });
+          renderTimer();
+        });
+      });
+
+      renderTimer();
+    })();
+  </script>
+
+
+</body></html>

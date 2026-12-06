@@ -589,11 +589,16 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
   };
 
   const activeArticle = playbackState.currentArticle;
-  const isSidebarHidden = isLightsOut || isCinemaMode;
+  const isZenWorkspace = location.pathname === '/' || location.pathname === '/odaklan';
+  const isSidebarHidden = isLightsOut || isCinemaMode || isZenWorkspace;
 
   return (
     <div className={`flex min-h-screen antialiased font-sans transition-colors duration-300 ${
-      theme === 'light' ? 'bg-[#f4f6f8] text-slate-900' : 'bg-[#0a0d0b] text-gray-200'
+      isZenWorkspace
+        ? 'bg-[#0a0d0b] text-gray-200'
+        : theme === 'light'
+        ? 'bg-[#f4f6f8] text-slate-900'
+        : 'bg-[#0a0d0b] text-gray-200'
     }`}>
       {/* Top Ambient Toast Banner */}
       <AmbientNotificationBanner
@@ -604,7 +609,7 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
 
       {/* Floating Restore Sidebar Button in Cinema / Fullscreen Mode */}
       <AnimatePresence>
-        {isCinemaMode && (
+        {!isZenWorkspace && isCinemaMode && (
           <motion.button
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
@@ -622,7 +627,8 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
         )}
       </AnimatePresence>
 
-      {/* LEFT FLOATING OVAL SIDEBAR (Inspired by Bundle Web App Architecture) */}
+      {/* LEFT FLOATING OVAL SIDEBAR (Hidden on Zen Focus workspace) */}
+      {!isZenWorkspace && (
       <aside className={`${isSidebarHidden ? '-translate-x-[120%] opacity-0 pointer-events-none' : 'translate-x-0 opacity-100'} hidden md:flex w-64 lg:w-72 flex-shrink-0 flex-col justify-between h-[calc(100vh-1.5rem)] fixed top-3 left-3 z-40 bg-black rounded-[32px] border border-white/10 p-5 shadow-2xl overflow-y-auto scrollbar-none text-white select-none transition-all duration-300`}>
         <div className="flex flex-col gap-4">
           {/* LOGO & BRANDING */}
@@ -664,12 +670,30 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
 
           {/* MAIN SECTION NAVIGATION */}
           <nav className="flex flex-col gap-1.5 pt-1">
-            {/* GÜNDEM */}
+            {/* ODAKLAN (Ana Çalışma Alanı) */}
             <NavLink
               to="/"
+              end
               className={({ isActive }) =>
                 `flex items-center justify-between px-4 py-2.5 rounded-2xl text-xs font-bold tracking-wide transition-all ${
-                  isActive || location.pathname === '/' || location.pathname === '/gundem' || location.pathname === '/teknoloji' || location.pathname === '/ekonomi'
+                  isActive || location.pathname === '/odaklan'
+                    ? 'bg-white/10 text-white border border-white/10 shadow-sm'
+                    : 'text-zinc-400 hover:text-white hover:bg-white/5'
+                }`
+              }
+            >
+              <div className="flex items-center gap-2.5">
+                <Target className="w-4 h-4 text-emerald-400" />
+                <span>ODAKLAN</span>
+              </div>
+            </NavLink>
+
+            {/* GÜNDEM / HABERLER */}
+            <NavLink
+              to="/haberler"
+              className={({ isActive }) =>
+                `flex items-center justify-between px-4 py-2.5 rounded-2xl text-xs font-bold tracking-wide transition-all ${
+                  isActive || location.pathname === '/haberler' || location.pathname === '/gundem' || location.pathname === '/teknoloji' || location.pathname === '/ekonomi'
                     ? 'bg-white/10 text-white border border-white/10 shadow-sm'
                     : 'text-zinc-400 hover:text-white hover:bg-white/5'
                 }`
@@ -701,25 +725,6 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
                 <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
                 CANLI
               </span>
-            </NavLink>
-
-
-
-            {/* ODAKLAN */}
-            <NavLink
-              to="/odaklan"
-              className={({ isActive }) =>
-                `flex items-center justify-between px-4 py-2.5 rounded-2xl text-xs font-bold tracking-wide transition-all ${
-                  isActive
-                    ? 'bg-white/10 text-white border border-white/10 shadow-sm'
-                    : 'text-zinc-400 hover:text-white hover:bg-white/5'
-                }`
-              }
-            >
-              <div className="flex items-center gap-2.5">
-                <Target className="w-4 h-4 text-emerald-400" />
-                <span>ODAKLAN</span>
-              </div>
             </NavLink>
 
             {/* PROFİL / HESAP */}
@@ -872,8 +877,10 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
           </div>
         </div>
       </aside>
+      )}
 
-      {/* TOP MOBILE APP BAR (Bundle-Style: Hamburger Menu + VOX Brand Logo + Ambient/PRO Controls) */}
+      {/* TOP MOBILE APP BAR (Hidden on Zen Focus workspace) */}
+      {!isZenWorkspace && (
       <header className={`md:hidden fixed top-0 left-0 right-0 z-40 h-14 px-3.5 flex items-center justify-between border-b backdrop-blur-xl transition-colors duration-300 ${
         theme === 'light'
           ? 'bg-white/95 border-slate-200 text-slate-900 shadow-sm'
@@ -958,6 +965,7 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
           </Link>
         </div>
       </header>
+      )}
 
       {/* SLIDE-OVER MOBILE SIDEBAR DRAWER */}
       <AnimatePresence>
@@ -1052,10 +1060,28 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
                 <nav className="flex flex-col gap-1.5 pt-1">
                   <NavLink
                     to="/"
+                    end
                     onClick={() => setIsMobileDrawerOpen(false)}
                     className={({ isActive }) =>
                       `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all ${
-                        isActive || location.pathname === '/' || location.pathname === '/gundem' || location.pathname === '/teknoloji' || location.pathname === '/ekonomi'
+                        isActive || location.pathname === '/odaklan'
+                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                          : 'text-gray-300 hover:text-white hover:bg-white/5'
+                      }`
+                    }
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Target className="w-4 h-4 text-emerald-400" />
+                      <span>Odaklan (Pomodoro)</span>
+                    </div>
+                  </NavLink>
+
+                  <NavLink
+                    to="/haberler"
+                    onClick={() => setIsMobileDrawerOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all ${
+                        isActive || location.pathname === '/haberler' || location.pathname === '/gundem' || location.pathname === '/teknoloji' || location.pathname === '/ekonomi'
                           ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                           : 'text-gray-300 hover:text-white hover:bg-white/5'
                       }`
@@ -1087,25 +1113,6 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
                       <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
                       CANLI
                     </span>
-                  </NavLink>
-
-
-
-                  <NavLink
-                    to="/odaklan"
-                    onClick={() => setIsMobileDrawerOpen(false)}
-                    className={({ isActive }) =>
-                      `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-wide transition-all ${
-                        isActive
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
-                          : 'text-gray-300 hover:text-white hover:bg-white/5'
-                      }`
-                    }
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Target className="w-4 h-4 text-emerald-400" />
-                      <span>Odaklan (Pomodoro)</span>
-                    </div>
                   </NavLink>
 
                   {isLoggedIn && (
@@ -1229,7 +1236,8 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
         )}
       </AnimatePresence>
 
-      {/* FLOATING EXPANDABLE MOBILE BOTTOM DOCK (Clean, Minimal: Gündem + Odaklan + Tema - Hidden when drawer is open) */}
+      {/* FLOATING EXPANDABLE MOBILE BOTTOM DOCK (Hidden on Zen Focus workspace) */}
+      {!isZenWorkspace && (
       <div className={`md:hidden fixed bottom-3 left-3 right-3 z-40 pointer-events-none flex justify-center transition-all duration-300 ${
         isMobileDrawerOpen ? 'opacity-0 scale-95 pointer-events-none' : 'opacity-100 scale-100'
       }`}>
@@ -1240,10 +1248,10 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
         }`}>
           {/* TAB 1: GÜNDEM (Haber Akışı) */}
           {(() => {
-            const isGundemActive = location.pathname === '/' || location.pathname === '/gundem' || location.pathname === '/teknoloji' || location.pathname === '/ekonomi';
+            const isGundemActive = location.pathname === '/haberler' || location.pathname === '/gundem' || location.pathname === '/teknoloji' || location.pathname === '/ekonomi';
             return (
               <NavLink
-                to="/"
+                to="/haberler"
                 className={`relative flex items-center justify-center gap-1.5 py-2 px-3 rounded-full transition-all duration-300 active:scale-95 ${
                   isGundemActive
                     ? theme === 'light' ? 'text-white font-bold' : 'text-emerald-300 font-bold'
@@ -1312,10 +1320,10 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
 
           {/* TAB 2: ODAKLAN (Pomodoro & Odaklanma) */}
           {(() => {
-            const isFocusActive = location.pathname === '/odaklan';
+            const isFocusActive = location.pathname === '/' || location.pathname === '/odaklan';
             return (
               <NavLink
-                to="/odaklan"
+                to="/"
                 className={`relative flex items-center justify-center gap-1.5 py-2 px-4 rounded-full transition-all duration-300 active:scale-95 ${
                   isFocusActive
                     ? theme === 'light' ? 'text-white font-bold' : 'text-emerald-300 font-bold'
@@ -1363,20 +1371,26 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
           </button>
         </nav>
       </div>
+      )}
 
-      {/* GLOBAL FLOATING FOCUS TOP BANNER (Persistent across all routes like Gündem, Teknoloji, Kitaplık) */}
+      {/* GLOBAL FLOATING FOCUS TOP BANNER (Persistent across subpages like Haberler, Canlı TV, Kitaplık) */}
       <FocusTopBanner />
 
       {/* MAIN CONTENT AREA */}
-      <main ref={mainContentRef} className={`flex-1 ${isSidebarHidden ? 'ml-0' : 'ml-0 md:ml-72 lg:ml-80'} pt-14 md:pt-0 pb-20 md:pb-12 min-h-screen overflow-y-auto transition-all duration-300 ${
-        theme === 'light' ? 'bg-[#f4f6f8] text-slate-900' : 'bg-[#0a0d0b] text-gray-200'
+      <main ref={mainContentRef} className={`flex-1 ${
+        isZenWorkspace
+          ? 'ml-0 pt-0 pb-0 min-h-screen bg-[#0a0d0b] text-gray-200'
+          : `${isSidebarHidden ? 'ml-0' : 'ml-0 md:ml-72 lg:ml-80'} pt-14 md:pt-0 pb-20 md:pb-12 min-h-screen overflow-y-auto transition-all duration-300 ${
+              theme === 'light' ? 'bg-[#f4f6f8] text-slate-900' : 'bg-[#0a0d0b] text-gray-200'
+            }`
       }`}>
-        {/* CANLI PİYASA VE DÖVİZ KURLARI BARI (TCMB & Piyasa) */}
-        <MarketTickerBar />
+        {/* CANLI PİYASA VE DÖVİZ KURLARI BARI (Hidden on Zen Focus workspace) */}
+        {!isZenWorkspace && <MarketTickerBar />}
 
         <Outlet />
 
-        {/* DEDICATED BOTTOM BAR & SITE FOOTER SECTION */}
+        {/* DEDICATED BOTTOM BAR & SITE FOOTER SECTION (Hidden on Zen Focus workspace) */}
+        {!isZenWorkspace && (
         <footer className={`border-t transition-colors mt-12 ${
           theme === 'light'
             ? 'bg-white/90 border-slate-200 text-slate-700'
@@ -1420,9 +1434,9 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
                   Hızlı Erişim
                 </h4>
                 <ul className="space-y-2 text-xs">
-                  <li><Link to="/" className="hover:text-emerald-500 transition-colors">Son Dakika & Gündem</Link></li>
+                  <li><Link to="/haberler" className="hover:text-emerald-500 transition-colors">Son Dakika & Gündem</Link></li>
                   <li><Link to="/canli-tv" className="hover:text-emerald-500 transition-colors">Canlı TV Kanalları</Link></li>
-                  <li><Link to="/odaklan" className="hover:text-emerald-500 transition-colors">Odaklan (Pomodoro & Ambiyans)</Link></li>
+                  <li><Link to="/" className="hover:text-emerald-500 transition-colors">Odaklan (Pomodoro & Ambiyans)</Link></li>
                   <li><Link to="/kitaplik" className="hover:text-emerald-500 transition-colors">Kitaplık & Arşiv</Link></li>
                   <li><Link to="/canli-tv/spor" className="hover:text-emerald-500 transition-colors">Canlı Spor TV</Link></li>
                 </ul>
@@ -1458,6 +1472,7 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
             </div>
           </div>
         </footer>
+        )}
       </main>
 
       {/* INFORMATIONAL POPUP MODAL */}
@@ -1551,7 +1566,7 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 30 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className={`hidden md:flex fixed bottom-0 left-72 lg:left-80 right-0 h-20 backdrop-blur-xl border-t z-40 items-center justify-between px-6 lg:px-8 shadow-2xl transition-colors duration-300 ${
+            className={`hidden md:flex fixed bottom-0 ${isSidebarHidden ? 'left-0' : 'left-72 lg:left-80'} right-0 h-20 backdrop-blur-xl border-t z-40 items-center justify-between px-6 lg:px-8 shadow-2xl transition-colors duration-300 ${
               theme === 'light'
                 ? 'bg-white/95 border-slate-200 text-slate-900'
                 : 'bg-[#121814]/95 border-white/5 text-gray-200'
@@ -1962,7 +1977,8 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
         playlistInfo={playlistInfo}
       />
 
-      {/* FLOATING CURRENCY CALCULATOR BUTTON */}
+      {/* FLOATING CURRENCY CALCULATOR BUTTON (Hidden on Zen Focus workspace) */}
+      {!isZenWorkspace && (
       <button
         type="button"
         onClick={() => {
@@ -1976,6 +1992,7 @@ export const PersistentLayout: React.FC<PersistentLayoutProps> = ({
         <span className="text-base">💱</span>
         <span className="hidden md:inline">Döviz Çevirici</span>
       </button>
+      )}
 
       {/* CURRENCY CALCULATOR POPUP MODAL */}
       <CurrencyCalculatorModal

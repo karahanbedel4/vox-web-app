@@ -28,6 +28,7 @@ export const FocusTopBanner: React.FC = () => {
     timeLeft,
     workMinutes,
     breakMinutes,
+    longBreakMinutes,
     focusGoal,
     progressPercent,
     toggleTimer,
@@ -37,16 +38,23 @@ export const FocusTopBanner: React.FC = () => {
     tasks
   } = useFocus();
 
-  // Only show when the timer is active/running AND the user is NOT currently viewing the /odaklan page
-  const isFocusRoute = location.pathname === '/odaklan';
-  const shouldShow = (isRunning || (timeLeft > 0 && timeLeft < (sessionType === 'work' ? workMinutes : breakMinutes) * 60)) 
+  // Only show when the timer is active/running AND the user is NOT currently viewing the Zen Focus workspace
+  const isFocusRoute = location.pathname === '/' || location.pathname === '/odaklan';
+  const currentModeSeconds = (
+    sessionType === 'work'
+      ? workMinutes
+      : sessionType === 'longBreak'
+      ? longBreakMinutes
+      : breakMinutes
+  ) * 60;
+  const shouldShow = (isRunning || (timeLeft > 0 && timeLeft < currentModeSeconds)) 
     && !isFocusRoute 
     && !isTopBannerDismissed;
 
   const completedCount = tasks.filter(t => t.done).length;
 
   const handleNavigateToFocus = () => {
-    navigate('/odaklan');
+    navigate('/');
   };
 
   return (

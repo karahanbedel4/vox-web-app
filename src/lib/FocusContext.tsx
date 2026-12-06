@@ -2,25 +2,34 @@ import React, { createContext, useContext, useState, useEffect, useRef, useMemo,
 import { appStorage } from './storage';
 import { triggerHapticImpact, triggerHapticNotification } from './haptics';
 
+export type TaskPriority = 'high' | 'medium' | 'low';
+export type FocusMode = 'work' | 'shortBreak' | 'longBreak';
+
 export interface FocusTask {
   id: string;
   text: string;
   done: boolean;
+  priority?: TaskPriority;
+  dueDate?: string;
+  labels?: string[];
+  createdAt?: number;
+}
+
+export interface AddTaskOptions {
+  priority?: TaskPriority;
+  dueDate?: string;
+  labels?: string[];
 }
 
 export const MOTIVATIONAL_FOCUS_QUOTES = [
-  { text: "Zihnin olağanüstü berrak, odağın kusursuz. Şimdi derin akıştasın.", category: "Zihin Gücü" },
-  { text: "Disiplin ve sabrın seni her saniye bir adım öne taşıyor. Harika gidiyorsun!", category: "Övgü & Başarı" },
-  { text: "En büyük başarılar, tam da şu an sürdürdüğün bu küçük odak anlarında inşa edilir.", category: "Üretkenlik" },
-  { text: "Düşüncelerini sadeleştir, dikkatini hedefine kilitle. Potansiyelin sınırsız!", category: "İlham" },
-  { text: "Harika bir ivme yakaladın. Bu anı en yüksek verimle taçlandır.", category: "Akış Hali" },
-  { text: "Zor olanı başarmak ve derinleşmek senin doğanda var. Asla durma!", category: "Motivasyon" },
-  { text: "Hiçbir bildirim senin bu kıymetli derin çalışma anından daha değerli değil.", category: "Tam Odak" },
-  { text: "Bugünkü emeğin ve sarsılmaz konsantrasyonun yarınki özgürlüğün olacak.", category: "Gelecek" },
-  { text: "Kelimeler, hedefler ve kararlılık... Zirveye giden yol senin adımlarınla açılıyor.", category: "Özgüven" },
-  { text: "Odaklanma bir süper güçtür ve sen şu an bu gücü en üst düzeyde kullanıyorsun.", category: "Süper Güç" },
-  { text: "Küçük adımların kararlı birleşimi büyük devrimler yaratır. Harikasın!", category: "Gelişim" },
-  { text: "Şimdi sadece sen ve başarmak istediğin iş var. Zirve senin.", category: "Netlik" },
+  { text: 'Geleceğinin sırrı, günlük rutininde saklıdır.', category: 'Rutin' },
+  { text: 'Derin odaklanma, gürültülü dünyada en nadir süper güçtür.', category: 'Odak' },
+  { text: 'Küçük adımların disiplini, büyük işlerin sessiz mimarıdır.', category: 'Disiplin' },
+  { text: 'Zihnini tek bir noktaya topladığında zaman genişler.', category: 'Akış' },
+  { text: 'Düşüncelerini sadeleştir, dikkatini hedefine kilitle.', category: 'Netlik' },
+  { text: 'Hiçbir bildirim senin bu derin çalışma anından daha değerli değil.', category: 'Tam Odak' },
+  { text: 'Bugünkü sarsılmaz konsantrasyonun, yarınki özgürlüğün olacak.', category: 'Gelecek' },
+  { text: 'Az ama öz işler yapmak, her şeye yetişmeye çalışmaktan üstündür.', category: 'Sadelik' },
 ];
 
 /**
@@ -34,14 +43,14 @@ export function playTaskCompleteChime() {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const now = ctx.currentTime;
 
-    const notes = [1046.5, 1318.51, 1567.98]; // C6, E6, G6 major triad
+    const notes = [1046.5, 1318.51, 1567.98];
     notes.forEach((freq, i) => {
       const osc = ctx.createOscillator();
       const gainNode = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + i * 0.07);
       gainNode.gain.setValueAtTime(0.0001, now + i * 0.07);
-      gainNode.gain.linearRampToValueAtTime(0.18, now + i * 0.07 + 0.02);
+      gainNode.gain.linearRampToValueAtTime(0.16, now + i * 0.07 + 0.02);
       gainNode.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.45);
       osc.connect(gainNode);
       gainNode.connect(ctx.destination);
@@ -64,9 +73,8 @@ export function playMindfulnessBell() {
     }
     const now = ctx.currentTime;
 
-    // Harmonic bell frequencies (528Hz healing/focus pitch + harmonics)
     const freqs = [528, 1056, 1584, 2112];
-    const gains = [0.45, 0.2, 0.1, 0.05];
+    const gains = [0.42, 0.18, 0.09, 0.04];
 
     freqs.forEach((freq, index) => {
       const osc = ctx.createOscillator();
@@ -99,20 +107,24 @@ export function sendPomodoroWebNotification(title: string, body: string) {
   if (Notification.permission === 'granted') {
     try {
       if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.ready.then((reg) => {
-          reg.showNotification(title, {
-            body,
-            icon: '/icon.png',
-            badge: '/icon.png',
-            tag: 'vox-pomodoro-sync',
-            renotify: true,
-            silent: false
-          } as NotificationOptions).catch(() => {
+        navigator.serviceWorker.ready
+          .then((reg) => {
+            reg
+              .showNotification(title, {
+                body,
+                icon: '/icon.png',
+                badge: '/icon.png',
+                tag: 'vox-pomodoro-sync',
+                renotify: true,
+                silent: false,
+              } as NotificationOptions)
+              .catch(() => {
+                new Notification(title, { body, icon: '/icon.png', tag: 'vox-pomodoro' });
+              });
+          })
+          .catch(() => {
             new Notification(title, { body, icon: '/icon.png', tag: 'vox-pomodoro' });
           });
-        }).catch(() => {
-          new Notification(title, { body, icon: '/icon.png', tag: 'vox-pomodoro' });
-        });
       } else {
         new Notification(title, { body, icon: '/icon.png', tag: 'vox-pomodoro' });
       }
@@ -123,9 +135,15 @@ export function sendPomodoroWebNotification(title: string, body: string) {
 }
 
 export function formatFocusTime(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
+  const safe = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+function getTodayDateKey(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
 export interface SessionSummaryData {
@@ -141,29 +159,52 @@ export interface CelebrationToastData {
   quote: string;
 }
 
+interface DailyFocusStats {
+  dateKey: string;
+  focusCount: number;
+  shortBreakCount: number;
+  longBreakCount: number;
+  todayFocusMinutes: number;
+  streakDays: number;
+  lastActiveDateKey: string;
+}
+
 interface FocusContextType {
   // Timer State
   workMinutes: number;
   breakMinutes: number;
-  sessionType: 'work' | 'break';
+  longBreakMinutes: number;
+  sessionType: FocusMode;
   timeLeft: number;
   isRunning: boolean;
   targetRounds: number;
   completedSessions: number;
+  focusCount: number;
+  shortBreakCount: number;
+  longBreakCount: number;
+  todayFocusMinutes: number;
+  streakDays: number;
   focusGoal: string;
   totalDurationSeconds: number;
   progressPercent: number;
+  autoStartBreaks: boolean;
+  soundEnabled: boolean;
+  justCompletedFocus: boolean;
 
   // Actions
   setWorkMinutes: (mins: number) => void;
   setBreakMinutes: (mins: number) => void;
+  setLongBreakMinutes: (mins: number) => void;
   setTargetRounds: (rounds: number) => void;
+  setAutoStartBreaks: (enabled: boolean) => void;
+  setSoundEnabled: (enabled: boolean) => void;
   resetCompletedSessions: () => void;
   setFocusGoal: (goal: string) => void;
   toggleTimer: () => void;
   resetTimer: () => void;
+  completeCurrentSession: () => void;
   skipSession: () => void;
-  setSessionType: (type: 'work' | 'break') => void;
+  setSessionType: (type: FocusMode | 'break') => void;
   startBreak: (autoStart?: boolean) => void;
   skipBreakAndStartWork: (autoStart?: boolean) => void;
   closeSessionSummaryModal: () => void;
@@ -172,8 +213,12 @@ interface FocusContextType {
   tasks: FocusTask[];
   filteredTasks: FocusTask[];
   taskFilter: 'all' | 'pending' | 'completed';
+  activeTaskId: string | null;
+  setActiveTaskId: (id: string | null) => void;
   setTaskFilter: (filter: 'all' | 'pending' | 'completed') => void;
-  addTask: (text: string) => void;
+  addTask: (text: string, options?: AddTaskOptions) => void;
+  updateTask: (id: string, updates: Partial<FocusTask>) => void;
+  reorderTasks: (fromId: string, toId: string) => void;
   toggleTaskDone: (id: string) => void;
   removeTask: (id: string) => void;
   saveEditingTask: (id: string, text: string) => void;
@@ -181,6 +226,8 @@ interface FocusContextType {
 
   // Quotes
   quoteIndex: number;
+  customQuote: string;
+  setCustomQuote: (quote: string) => void;
   handleNextQuote: () => void;
 
   // Modals & Toasts
@@ -199,12 +246,45 @@ interface FocusContextType {
 
 const FocusContext = createContext<FocusContextType | undefined>(undefined);
 
+function loadInitialStats(): DailyFocusStats {
+  const today = getTodayDateKey();
+  const fallback: DailyFocusStats = {
+    dateKey: today,
+    focusCount: 0,
+    shortBreakCount: 0,
+    longBreakCount: 0,
+    todayFocusMinutes: 0,
+    streakDays: 0,
+    lastActiveDateKey: '',
+  };
+  try {
+    const raw = appStorage.getItemSync('vox_focus_daily_stats_v2');
+    if (!raw) return fallback;
+    const parsed: DailyFocusStats = JSON.parse(raw);
+    if (parsed.dateKey === today) {
+      return parsed;
+    }
+    // New day: preserve streak if yesterday was active, reset daily counters
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayKey = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
+    const preservedStreak = parsed.lastActiveDateKey === yesterdayKey ? parsed.streakDays : 0;
+    return {
+      ...fallback,
+      streakDays: preservedStreak,
+      lastActiveDateKey: parsed.lastActiveDateKey || '',
+    };
+  } catch (e) {
+    return fallback;
+  }
+}
+
 export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Timer settings
+  // Timer duration settings
   const [workMinutes, setWorkMinutesState] = useState<number>(() => {
     try {
       const saved = appStorage.getItemSync('vox_focus_work_mins');
-      return saved ? parseInt(saved, 10) || 25 : 25;
+      return saved ? Math.max(1, Math.min(120, parseInt(saved, 10) || 25)) : 25;
     } catch (e) {
       return 25;
     }
@@ -213,16 +293,51 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [breakMinutes, setBreakMinutesState] = useState<number>(() => {
     try {
       const saved = appStorage.getItemSync('vox_focus_break_mins');
-      return saved ? parseInt(saved, 10) || 5 : 5;
+      return saved ? Math.max(1, Math.min(60, parseInt(saved, 10) || 5)) : 5;
     } catch (e) {
       return 5;
     }
   });
 
-  const [sessionType, setSessionType] = useState<'work' | 'break'>('work');
+  const [longBreakMinutes, setLongBreakMinutesState] = useState<number>(() => {
+    try {
+      const saved = appStorage.getItemSync('vox_focus_long_break_mins');
+      return saved ? Math.max(5, Math.min(60, parseInt(saved, 10) || 15)) : 15;
+    } catch (e) {
+      return 15;
+    }
+  });
+
+  const [autoStartBreaks, setAutoStartBreaksState] = useState<boolean>(() => {
+    try {
+      return appStorage.getItemSync('vox_focus_autostart_breaks') === 'true';
+    } catch (e) {
+      return false;
+    }
+  });
+
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() => {
+    try {
+      const saved = appStorage.getItemSync('vox_focus_sound_enabled');
+      return saved === null ? true : saved !== 'false';
+    } catch (e) {
+      return true;
+    }
+  });
+
+  const [sessionType, setSessionTypeState] = useState<FocusMode>('work');
   const [timeLeft, setTimeLeft] = useState<number>(workMinutes * 60);
   const [isRunning, setIsRunning] = useState<boolean>(false);
-  const [completedSessions, setCompletedSessions] = useState<number>(0);
+  const [justCompletedFocus, setJustCompletedFocus] = useState<boolean>(false);
+
+  const [stats, setStats] = useState<DailyFocusStats>(loadInitialStats);
+
+  useEffect(() => {
+    try {
+      appStorage.setItemSync('vox_focus_daily_stats_v2', JSON.stringify(stats));
+    } catch (e) {}
+  }, [stats]);
+
   const [targetRounds, setTargetRoundsState] = useState<number>(() => {
     try {
       const saved = appStorage.getItemSync('vox_focus_target_rounds');
@@ -231,11 +346,29 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       return 4;
     }
   });
+
   const [isTopBannerDismissed, setIsTopBannerDismissed] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const endTimeRef = useRef<number | null>(null);
   const timerRef = useRef<number | null>(null);
+
+  const getModeSeconds = (mode: FocusMode) => {
+    if (mode === 'shortBreak') return breakMinutes * 60;
+    if (mode === 'longBreak') return longBreakMinutes * 60;
+    return workMinutes * 60;
+  };
+
+  const setSessionType = (rawType: FocusMode | 'break') => {
+    const normalized: FocusMode = rawType === 'break' ? 'shortBreak' : rawType;
+    setIsRunning(false);
+    endTimeRef.current = null;
+    setSessionTypeState(normalized);
+    setTimeLeft(getModeSeconds(normalized));
+    if (normalized === 'work') {
+      setJustCompletedFocus(false);
+    }
+  };
 
   const setTargetRounds = (rounds: number) => {
     const val = Math.max(1, Math.min(12, rounds || 4));
@@ -245,8 +378,28 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     } catch (e) {}
   };
 
+  const setAutoStartBreaks = (enabled: boolean) => {
+    setAutoStartBreaksState(enabled);
+    try {
+      appStorage.setItemSync('vox_focus_autostart_breaks', enabled ? 'true' : 'false');
+    } catch (e) {}
+  };
+
+  const setSoundEnabled = (enabled: boolean) => {
+    setSoundEnabledState(enabled);
+    try {
+      appStorage.setItemSync('vox_focus_sound_enabled', enabled ? 'true' : 'false');
+    } catch (e) {}
+  };
+
   const resetCompletedSessions = () => {
-    setCompletedSessions(0);
+    setStats((prev) => ({
+      ...prev,
+      focusCount: 0,
+      shortBreakCount: 0,
+      longBreakCount: 0,
+      todayFocusMinutes: 0,
+    }));
   };
 
   // Goal
@@ -266,38 +419,74 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const setWorkMinutes = (mins: number) => {
-    setWorkMinutesState(mins);
+    const safe = Math.max(1, Math.min(120, mins));
+    setWorkMinutesState(safe);
     try {
-      appStorage.setItemSync('vox_focus_work_mins', mins.toString());
+      appStorage.setItemSync('vox_focus_work_mins', safe.toString());
     } catch (e) {}
     if (sessionType === 'work' && !isRunning) {
-      setTimeLeft(mins * 60);
+      setTimeLeft(safe * 60);
       endTimeRef.current = null;
     }
   };
 
   const setBreakMinutes = (mins: number) => {
-    setBreakMinutesState(mins);
+    const safe = Math.max(1, Math.min(60, mins));
+    setBreakMinutesState(safe);
     try {
-      appStorage.setItemSync('vox_focus_break_mins', mins.toString());
+      appStorage.setItemSync('vox_focus_break_mins', safe.toString());
     } catch (e) {}
-    if (sessionType === 'break' && !isRunning) {
-      setTimeLeft(mins * 60);
+    if (sessionType === 'shortBreak' && !isRunning) {
+      setTimeLeft(safe * 60);
       endTimeRef.current = null;
     }
   };
 
-  // Tasks
+  const setLongBreakMinutes = (mins: number) => {
+    const safe = Math.max(5, Math.min(60, mins));
+    setLongBreakMinutesState(safe);
+    try {
+      appStorage.setItemSync('vox_focus_long_break_mins', safe.toString());
+    } catch (e) {}
+    if (sessionType === 'longBreak' && !isRunning) {
+      setTimeLeft(safe * 60);
+      endTimeRef.current = null;
+    }
+  };
+
+  // Tasks (upgraded with priority, dueDate, labels)
   const [tasks, setTasks] = useState<FocusTask[]>(() => {
     try {
       const saved = appStorage.getItemSync('vox_focus_tasks');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          return parsed.map((t: FocusTask) => ({
+            ...t,
+            priority: t.priority || 'medium',
+            labels: Array.isArray(t.labels) ? t.labels : [],
+          }));
+        }
       }
     } catch (e) {}
     return [];
   });
+
+  const [activeTaskId, setActiveTaskIdState] = useState<string | null>(() => {
+    try {
+      return appStorage.getItemSync('vox_focus_active_task_id') || null;
+    } catch (e) {
+      return null;
+    }
+  });
+
+  const setActiveTaskId = (id: string | null) => {
+    setActiveTaskIdState(id);
+    try {
+      if (id) appStorage.setItemSync('vox_focus_active_task_id', id);
+      else appStorage.removeItem('vox_focus_active_task_id');
+    } catch (e) {}
+  };
 
   useEffect(() => {
     try {
@@ -313,81 +502,112 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [showSessionSummaryModal, setShowSessionSummaryModal] = useState<boolean>(false);
   const [sessionSummaryData, setSessionSummaryData] = useState<SessionSummaryData | null>(null);
 
-  // Motivational Focus & Praise Quotes
-  const [quoteIndex, setQuoteIndex] = useState<number>(() => Math.floor(Math.random() * MOTIVATIONAL_FOCUS_QUOTES.length));
+  // Quotes
+  const [quoteIndex, setQuoteIndex] = useState<number>(0);
+  const [customQuote, setCustomQuoteState] = useState<string>(() => {
+    try {
+      return appStorage.getItemSync('vox_focus_custom_quote') || '';
+    } catch (e) {
+      return '';
+    }
+  });
 
-  useEffect(() => {
-    const quoteInterval = setInterval(() => {
-      setQuoteIndex(prev => (prev + 1) % MOTIVATIONAL_FOCUS_QUOTES.length);
-    }, 12000);
-    return () => clearInterval(quoteInterval);
-  }, []);
+  const setCustomQuote = (quote: string) => {
+    const trimmed = quote.trim();
+    setCustomQuoteState(trimmed);
+    try {
+      if (trimmed) appStorage.setItemSync('vox_focus_custom_quote', trimmed);
+      else appStorage.removeItem('vox_focus_custom_quote');
+    } catch (e) {}
+  };
 
   const handleNextQuote = () => {
     triggerHapticImpact('light').catch(() => {});
-    setQuoteIndex(prev => (prev + 1) % MOTIVATIONAL_FOCUS_QUOTES.length);
+    if (customQuote) {
+      setCustomQuote('');
+    }
+    setQuoteIndex((prev) => (prev + 1) % MOTIVATIONAL_FOCUS_QUOTES.length);
   };
 
   const showTemporaryStatus = (msg: string) => {
     setStatusMessage(msg);
     setTimeout(() => {
       setStatusMessage((current) => (current === msg ? null : current));
-    }, 2400);
+    }, 2600);
   };
 
-  // Filtered Tasks
   const filteredTasks = useMemo(() => {
-    if (taskFilter === 'pending') return tasks.filter(t => !t.done);
-    if (taskFilter === 'completed') return tasks.filter(t => t.done);
+    if (taskFilter === 'pending') return tasks.filter((t) => !t.done);
+    if (taskFilter === 'completed') return tasks.filter((t) => t.done);
     return tasks;
   }, [tasks, taskFilter]);
 
-  const addTask = (text: string) => {
+  const addTask = (text: string, options?: AddTaskOptions) => {
     if (!text.trim()) return;
     const newTask: FocusTask = {
       id: `task_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
       text: text.trim(),
-      done: false
+      done: false,
+      priority: options?.priority || 'medium',
+      dueDate: options?.dueDate || undefined,
+      labels: options?.labels || [],
+      createdAt: Date.now(),
     };
-    setTasks(prev => [newTask, ...prev]);
+    setTasks((prev) => [newTask, ...prev]);
     triggerHapticImpact('light').catch(() => {});
-    showTemporaryStatus('✨ Görev eklendi');
+    showTemporaryStatus('Görev eklendi');
+  };
+
+  const updateTask = (id: string, updates: Partial<FocusTask>) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...updates } : t)));
+  };
+
+  const reorderTasks = (fromId: string, toId: string) => {
+    if (fromId === toId) return;
+    setTasks((prev) => {
+      const fromIndex = prev.findIndex((t) => t.id === fromId);
+      const toIndex = prev.findIndex((t) => t.id === toId);
+      if (fromIndex === -1 || toIndex === -1) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
   };
 
   const toggleTaskDone = (id: string) => {
-    const targetTask = tasks.find(t => t.id === id);
+    const targetTask = tasks.find((t) => t.id === id);
     const willBeDone = targetTask ? !targetTask.done : false;
 
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, done: !t.done } : t));
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
 
     if (willBeDone && targetTask) {
-      playTaskCompleteChime();
+      if (soundEnabled) playTaskCompleteChime();
       triggerHapticNotification('success').catch(() => {});
-      setSessionCompletedTaskIds(prev => [...prev, id]);
-
-      sendPomodoroWebNotification(
-        '🎉 Görev Başarıyla Tamamlandı!',
-        `Harikasın! "${targetTask.text}" görevini bitirdin. Zihnin çok keskin, odaklanmaya devam et!`
-      );
+      setSessionCompletedTaskIds((prev) => [...prev, id]);
+      if (activeTaskId === id) {
+        setActiveTaskId(null);
+      }
 
       const randomQuote = MOTIVATIONAL_FOCUS_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_FOCUS_QUOTES.length)].text;
       setCelebrationToast({
         id: Date.now(),
         taskText: targetTask.text,
-        quote: randomQuote
+        quote: randomQuote,
       });
       setTimeout(() => {
         setCelebrationToast(null);
-      }, 4500);
+      }, 4000);
     } else {
       triggerHapticImpact('light').catch(() => {});
-      setSessionCompletedTaskIds(prev => prev.filter(tid => tid !== id));
+      setSessionCompletedTaskIds((prev) => prev.filter((tid) => tid !== id));
     }
   };
 
   const removeTask = (id: string) => {
-    setTasks(prev => prev.filter(t => t.id !== id));
-    setSessionCompletedTaskIds(prev => prev.filter(tid => tid !== id));
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+    setSessionCompletedTaskIds((prev) => prev.filter((tid) => tid !== id));
+    if (activeTaskId === id) setActiveTaskId(null);
     triggerHapticImpact('light').catch(() => {});
   };
 
@@ -396,19 +616,122 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       removeTask(id);
       return;
     }
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, text: text.trim() } : t));
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, text: text.trim() } : t)));
     triggerHapticImpact('light').catch(() => {});
   };
 
   const clearCompletedTasks = () => {
-    const completedCount = tasks.filter(t => t.done).length;
+    const completedCount = tasks.filter((t) => t.done).length;
     if (completedCount === 0) return;
-    setTasks(prev => prev.filter(t => !t.done));
+    setTasks((prev) => prev.filter((t) => !t.done));
     triggerHapticImpact('medium').catch(() => {});
-    showTemporaryStatus(`🧹 ${completedCount} tamamlanmış görev temizlendi`);
+    showTemporaryStatus(`${completedCount} tamamlanan görev temizlendi`);
   };
 
-  // Timer Ticking & Background Precision
+  const recordSessionCompletion = (mode: FocusMode, elapsedMinutes: number) => {
+    const today = getTodayDateKey();
+    setStats((prev) => {
+      const nextStreak =
+        mode === 'work'
+          ? prev.lastActiveDateKey === today
+            ? Math.max(1, prev.streakDays)
+            : prev.streakDays + 1
+          : prev.streakDays;
+
+      return {
+        dateKey: today,
+        focusCount: mode === 'work' ? prev.focusCount + 1 : prev.focusCount,
+        shortBreakCount: mode === 'shortBreak' ? prev.shortBreakCount + 1 : prev.shortBreakCount,
+        longBreakCount: mode === 'longBreak' ? prev.longBreakCount + 1 : prev.longBreakCount,
+        todayFocusMinutes: mode === 'work' ? prev.todayFocusMinutes + Math.max(1, elapsedMinutes) : prev.todayFocusMinutes,
+        streakDays: nextStreak,
+        lastActiveDateKey: mode === 'work' ? today : prev.lastActiveDateKey,
+      };
+    });
+  };
+
+  const finishCurrentSessionInternal = (manualComplete: boolean) => {
+    if (soundEnabled) playMindfulnessBell();
+    triggerHapticNotification('success').catch(() => {});
+
+    if (sessionType === 'work') {
+      const totalSecs = workMinutes * 60;
+      const elapsedSecs = Math.max(0, totalSecs - timeLeft);
+      const elapsedMins = manualComplete ? Math.max(1, Math.round(elapsedSecs / 60)) : workMinutes;
+      const shouldCount = !manualComplete || elapsedSecs >= 30;
+
+      if (shouldCount) {
+        const nextFocusCount = stats.focusCount + 1;
+        recordSessionCompletion('work', elapsedMins);
+
+        const completedInThisSession = tasks
+          .filter((t) => sessionCompletedTaskIds.includes(t.id))
+          .map((t) => t.text);
+
+        const randomPraise = MOTIVATIONAL_FOCUS_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_FOCUS_QUOTES.length)].text;
+
+        setSessionSummaryData({
+          completedTasks: completedInThisSession,
+          durationMins: elapsedMins,
+          roundNumber: nextFocusCount,
+          motivationalPraise: randomPraise,
+        });
+        setSessionCompletedTaskIds([]);
+        setJustCompletedFocus(true);
+
+        if (!manualComplete) {
+          sendPomodoroWebNotification(
+            'VOX Odaklanma Tamamlandı',
+            `${workMinutes} dakikalık odaklanma bitti. Kısa bir mola verip gündem özetlerine göz atabilirsin.`
+          );
+        }
+
+        const nextBreakMode: FocusMode = nextFocusCount % 4 === 0 ? 'longBreak' : 'shortBreak';
+        const nextSecs = nextBreakMode === 'longBreak' ? longBreakMinutes * 60 : breakMinutes * 60;
+        setSessionTypeState(nextBreakMode);
+        setTimeLeft(nextSecs);
+
+        if (autoStartBreaks && !manualComplete) {
+          setIsRunning(true);
+          endTimeRef.current = Date.now() + nextSecs * 1000;
+        } else {
+          setIsRunning(false);
+          endTimeRef.current = null;
+        }
+        showTemporaryStatus(
+          nextBreakMode === 'longBreak'
+            ? 'Odak seansı tamamlandı — Uzun mola hazır'
+            : 'Odak seansı tamamlandı — Mola zamanı'
+        );
+      } else {
+        // Under 30s elapsed on manual stop -> cleanly reset
+        setIsRunning(false);
+        endTimeRef.current = null;
+        setTimeLeft(workMinutes * 60);
+        showTemporaryStatus('Sayaç sıfırlandı');
+      }
+    } else {
+      const finishedMode = sessionType;
+      if (!manualComplete || getModeSeconds(finishedMode) - timeLeft >= 30) {
+        recordSessionCompletion(finishedMode, finishedMode === 'longBreak' ? longBreakMinutes : breakMinutes);
+      }
+      setIsRunning(false);
+      endTimeRef.current = null;
+      setSessionTypeState('work');
+      setTimeLeft(workMinutes * 60);
+      setJustCompletedFocus(false);
+
+      if (!manualComplete) {
+        sendPomodoroWebNotification(
+          'Mola Tamamlandı',
+          `Yeni ${workMinutes} dakikalık odaklanma seansına hazırsın.`
+        );
+      }
+      showTemporaryStatus('Mola bitti — Yeni odak seansı hazır');
+    }
+  };
+
+  // Timer Controls
   const toggleTimer = () => {
     const willRun = !isRunning;
     setIsRunning(willRun);
@@ -416,23 +739,21 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     triggerHapticImpact('medium').catch(() => {});
 
     if (willRun) {
+      setJustCompletedFocus(false);
       endTimeRef.current = Date.now() + timeLeft * 1000;
-
-      // Ask for browser notification permission on start
       if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission().catch(() => {});
       }
-
-      const startTitle = 'VOX Odaklanma';
-      const currentMins = sessionType === 'work' ? workMinutes : breakMinutes;
-      const startBody = sessionType === 'work'
-        ? `🎯 ${currentMins} dakikalık odaklanma seansı başladı.`
-        : `☕ ${currentMins} dakikalık dinlenme başladı.`;
-      sendPomodoroWebNotification(startTitle, startBody);
-      showTemporaryStatus(sessionType === 'work' ? '🎯 Çalışma Başladı' : '☕ Mola Başladı');
+      showTemporaryStatus(
+        sessionType === 'work'
+          ? 'Odaklanma başladı'
+          : sessionType === 'longBreak'
+          ? 'Uzun mola başladı'
+          : 'Kısa mola başladı'
+      );
     } else {
       endTimeRef.current = null;
-      showTemporaryStatus('⏸️ Duraklatıldı');
+      showTemporaryStatus('Duraklatıldı');
     }
   };
 
@@ -440,49 +761,44 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setIsRunning(false);
     endTimeRef.current = null;
     if (timerRef.current) clearInterval(timerRef.current);
-    setSessionType('work');
-    setTimeLeft(workMinutes * 60);
+    setTimeLeft(getModeSeconds(sessionType));
     triggerHapticImpact('light').catch(() => {});
-    showTemporaryStatus('🔄 Sıfırlandı');
+    showTemporaryStatus('Sayaç sıfırlandı');
+  };
+
+  const completeCurrentSession = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    finishCurrentSessionInternal(true);
   };
 
   const skipSession = () => {
     if (sessionType === 'work') {
-      setSessionType('break');
-      const nextSecs = breakMinutes * 60;
-      setTimeLeft(nextSecs);
-      endTimeRef.current = isRunning ? Date.now() + nextSecs * 1000 : null;
-      showTemporaryStatus(`☕ Molaya Geçildi (${breakMinutes} dk)`);
+      setSessionType('shortBreak');
     } else {
       setSessionType('work');
-      const nextSecs = workMinutes * 60;
-      setTimeLeft(nextSecs);
-      endTimeRef.current = isRunning ? Date.now() + nextSecs * 1000 : null;
-      showTemporaryStatus(`🎯 Çalışmaya Geçildi (${workMinutes} dk)`);
     }
     triggerHapticImpact('medium').catch(() => {});
   };
 
   const startBreak = (autoStart: boolean = true) => {
-    setSessionType('break');
+    setSessionTypeState('shortBreak');
     const nextSecs = breakMinutes * 60;
     setTimeLeft(nextSecs);
     endTimeRef.current = autoStart ? Date.now() + nextSecs * 1000 : null;
     setIsRunning(autoStart);
     setShowSessionSummaryModal(false);
     triggerHapticImpact('medium').catch(() => {});
-    showTemporaryStatus(autoStart ? `☕ ${breakMinutes} dk mola başladı` : `☕ Mola modu hazır`);
   };
 
   const skipBreakAndStartWork = (autoStart: boolean = true) => {
-    setSessionType('work');
+    setSessionTypeState('work');
     const nextSecs = workMinutes * 60;
     setTimeLeft(nextSecs);
     endTimeRef.current = autoStart ? Date.now() + nextSecs * 1000 : null;
     setIsRunning(autoStart);
     setShowSessionSummaryModal(false);
+    setJustCompletedFocus(false);
     triggerHapticImpact('medium').catch(() => {});
-    showTemporaryStatus(`🎯 Yeni çalışma seansı başladı (${workMinutes} dk)`);
   };
 
   const closeSessionSummaryModal = () => {
@@ -490,7 +806,7 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     triggerHapticImpact('light').catch(() => {});
   };
 
-  // Persistent Interval Loop (Runs globally across all pages!)
+  // Global ticking interval
   useEffect(() => {
     if (!isRunning) {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -507,71 +823,8 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       const remainingSecs = Math.max(0, Math.ceil(remainingMs / 1000));
 
       if (remainingSecs <= 0) {
-        playMindfulnessBell();
-        triggerHapticNotification('success').catch(() => {});
-
-        if (sessionType === 'work') {
-          const currentRound = completedSessions + 1;
-          setCompletedSessions(currentRound);
-
-          const completedInThisSession = tasks
-            .filter(t => sessionCompletedTaskIds.includes(t.id))
-            .map(t => t.text);
-
-          const randomPraise = MOTIVATIONAL_FOCUS_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_FOCUS_QUOTES.length)].text;
-
-          setSessionSummaryData({
-            completedTasks: completedInThisSession,
-            durationMins: workMinutes,
-            roundNumber: currentRound,
-            motivationalPraise: randomPraise
-          });
-          setShowSessionSummaryModal(true);
-          setSessionCompletedTaskIds([]);
-
-          const summaryText = completedInThisSession.length > 0
-            ? `Bu seansta ${completedInThisSession.length} görev tamamladın! 🎉`
-            : `Harika bir derin odak seansı tamamladın! 🎯`;
-
-          sendPomodoroWebNotification(
-            '🏆 Pomodoro Seansı Tamamlandı!',
-            `Tebrikler! ${workMinutes} dakikalık odaklanma bitti. ${summaryText} İster mola ver, ister yeni seansla devam et.`
-          );
-
-          // Stop all ambient nature / lofi / focus music when Pomodoro duration ends
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('vox_pomodoro_completed', {
-              detail: { sessionType: 'work', durationMins: workMinutes }
-            }));
-          }
-
-          // Prepare break state in paused mode so user controls their break time
-          setIsRunning(false);
-          endTimeRef.current = null;
-          setSessionType('break');
-          const nextSecs = breakMinutes * 60;
-          setTimeLeft(nextSecs);
-          showTemporaryStatus(`🏆 Pomodoro bitti! Müzik durduruldu, dinlenme zamanı.`);
-        } else {
-          // Break finished
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('vox_pomodoro_completed', {
-              detail: { sessionType: 'break', durationMins: breakMinutes }
-            }));
-          }
-          setIsRunning(false);
-          endTimeRef.current = null;
-          setSessionType('work');
-          const nextSecs = workMinutes * 60;
-          setTimeLeft(nextSecs);
-
-          sendPomodoroWebNotification(
-            '🔔 Mola Bitti!',
-            `${breakMinutes} dakikalık mola bitti! Yeni ${workMinutes} dakikalık odaklanma seansına hazırsın 🎯`
-          );
-
-          showTemporaryStatus(`🎯 Mola bitti! Yeni çalışma seansına başlayabilirsin (${workMinutes} dk)`);
-        }
+        if (timerRef.current) clearInterval(timerRef.current);
+        finishCurrentSessionInternal(false);
       } else {
         setTimeLeft(remainingSecs);
       }
@@ -592,33 +845,58 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       if (timerRef.current) clearInterval(timerRef.current);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [isRunning, sessionType, workMinutes, breakMinutes, timeLeft, completedSessions, tasks, sessionCompletedTaskIds]);
+  }, [
+    isRunning,
+    sessionType,
+    workMinutes,
+    breakMinutes,
+    longBreakMinutes,
+    autoStartBreaks,
+    soundEnabled,
+    stats.focusCount,
+    tasks,
+    sessionCompletedTaskIds,
+  ]);
 
-  const totalDurationSeconds = (sessionType === 'work' ? workMinutes : breakMinutes) * 60;
-  const progressPercent = totalDurationSeconds > 0
-    ? Math.min(100, Math.max(0, ((totalDurationSeconds - timeLeft) / totalDurationSeconds) * 100))
-    : 0;
+  const totalDurationSeconds = getModeSeconds(sessionType);
+  const progressPercent =
+    totalDurationSeconds > 0
+      ? Math.min(100, Math.max(0, ((totalDurationSeconds - timeLeft) / totalDurationSeconds) * 100))
+      : 0;
 
   return (
     <FocusContext.Provider
       value={{
         workMinutes,
         breakMinutes,
+        longBreakMinutes,
         sessionType,
         timeLeft,
         isRunning,
         targetRounds,
-        completedSessions,
+        completedSessions: stats.focusCount,
+        focusCount: stats.focusCount,
+        shortBreakCount: stats.shortBreakCount,
+        longBreakCount: stats.longBreakCount,
+        todayFocusMinutes: stats.todayFocusMinutes,
+        streakDays: stats.streakDays,
         focusGoal,
         totalDurationSeconds,
         progressPercent,
+        autoStartBreaks,
+        soundEnabled,
+        justCompletedFocus,
         setWorkMinutes,
         setBreakMinutes,
+        setLongBreakMinutes,
         setTargetRounds,
+        setAutoStartBreaks,
+        setSoundEnabled,
         resetCompletedSessions,
         setFocusGoal,
         toggleTimer,
         resetTimer,
+        completeCurrentSession,
         skipSession,
         setSessionType,
         startBreak,
@@ -627,13 +905,19 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         tasks,
         filteredTasks,
         taskFilter,
+        activeTaskId,
+        setActiveTaskId,
         setTaskFilter,
         addTask,
+        updateTask,
+        reorderTasks,
         toggleTaskDone,
         removeTask,
         saveEditingTask,
         clearCompletedTasks,
         quoteIndex,
+        customQuote,
+        setCustomQuote,
         handleNextQuote,
         showSessionSummaryModal,
         setShowSessionSummaryModal,
@@ -643,7 +927,7 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         statusMessage,
         showTemporaryStatus,
         isTopBannerDismissed,
-        setIsTopBannerDismissed
+        setIsTopBannerDismissed,
       }}
     >
       {children}
