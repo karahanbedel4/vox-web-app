@@ -239,17 +239,17 @@ input, textarea, [contenteditable="true"], .selectable-text, article p, article 
 }
 
 .vox-zen-glass {
-  background: rgba(16, 23, 18, 0.78);
+  background: rgba(14, 19, 16, 0.90);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .vox-zen-glass-subtle {
-  background: rgba(16, 23, 18, 0.56);
+  background: rgba(14, 19, 16, 0.72);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 .emerald-ring-glow {

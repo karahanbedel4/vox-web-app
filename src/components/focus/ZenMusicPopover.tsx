@@ -372,7 +372,7 @@ export const ZenMusicPopover: React.FC<ZenMusicPopoverProps> = ({ isOpen, onClos
 
       {/* Persistent compact Spotify mini-dock when Spotify is active and popover is closed */}
       {player.activeAudio?.platform === 'spotify' && !isOpen && (
-        <div className="fixed bottom-24 left-4 md:left-6 z-40 w-[300px] vox-zen-glass rounded-2xl p-2 shadow-2xl">
+        <div className="fixed bottom-24 left-4 md:left-6 z-40 w-[300px] bg-[#111714] border border-white/12 rounded-2xl p-2 shadow-[0_20px_50px_rgba(0,0,0,0.75)]">
           <div className="flex items-center justify-between px-2 pb-1.5">
             <span className="text-xs font-medium text-emerald-300 truncate">{player.activeAudio.title}</span>
             <button
@@ -400,13 +400,13 @@ export const ZenMusicPopover: React.FC<ZenMusicPopoverProps> = ({ isOpen, onClos
       <AnimatePresence>
         {isOpen && (
           <>
-            {/* Mobile backdrop */}
+            {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={onClose}
-              className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 md:bg-transparent md:backdrop-blur-none"
+              className="fixed inset-0 bg-black/55 backdrop-blur-xs z-[55] md:bg-black/25 md:backdrop-blur-none"
             />
 
             <motion.div
@@ -414,7 +414,7 @@ export const ZenMusicPopover: React.FC<ZenMusicPopoverProps> = ({ isOpen, onClos
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 10, scale: 0.98 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-              className="fixed inset-x-3 bottom-20 md:inset-x-auto md:bottom-28 md:left-1/2 md:-translate-x-[220px] z-50 md:w-[340px] max-h-[75vh] overflow-y-auto vox-zen-glass rounded-2xl p-4 shadow-2xl flex flex-col gap-4"
+              className="fixed inset-x-3 bottom-20 md:inset-x-auto md:bottom-28 md:left-1/2 md:-translate-x-[220px] z-[60] md:w-[360px] max-h-[76vh] overflow-y-auto bg-[#111714] border border-white/12 rounded-2xl p-4 shadow-[0_24px_64px_rgba(0,0,0,0.85)] flex flex-col gap-4"
             >
               {/* Header */}
               <div className="flex items-center justify-between">

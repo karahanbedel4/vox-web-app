@@ -434,16 +434,11 @@ export const ZenUtilityPopovers: React.FC<ZenUtilityPopoversProps> = ({
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             className={
               isChallengeModal
-                ? 'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[60] w-[calc(100%-2rem)] max-w-[440px] rounded-3xl border border-white/10 p-6 sm:p-7 shadow-2xl'
+                ? 'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-[60] w-[calc(100%-2rem)] max-w-[440px] rounded-3xl bg-[#111714] border border-white/12 p-6 sm:p-7 shadow-[0_24px_64px_rgba(0,0,0,0.88)]'
                 : `fixed inset-x-3 bottom-20 md:inset-x-auto md:bottom-auto md:left-24 md:top-1/2 md:-translate-y-1/2 z-[60] ${
                     isStatsPanel ? 'md:w-[520px]' : 'md:w-[390px]'
-                  } max-h-[84vh] overflow-y-auto scrollbar-none rounded-3xl border border-white/10 p-5 sm:p-6 shadow-2xl`
+                  } max-h-[84vh] overflow-y-auto scrollbar-none rounded-3xl bg-[#111714] border border-white/12 p-5 sm:p-6 shadow-[0_24px_64px_rgba(0,0,0,0.88)]`
             }
-            style={{
-              background: 'rgba(15, 20, 17, 0.94)',
-              backdropFilter: 'blur(24px)',
-              WebkitBackdropFilter: 'blur(24px)',
-            }}
           >
             {/* ============================================================= */}
             {/* 1. TODAY'S CHALLENGE MODAL (TROPHY)                           */}

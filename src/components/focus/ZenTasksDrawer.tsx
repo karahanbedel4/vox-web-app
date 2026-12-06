@@ -159,12 +159,7 @@ export const ZenTasksDrawer: React.FC<ZenTasksDrawerProps> = ({ isOpen, onClose 
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 36 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-3 bottom-20 top-16 md:inset-x-auto md:right-4 md:top-4 md:bottom-4 z-[60] md:w-[380px] rounded-2xl border border-white/10 p-5 flex flex-col gap-4 shadow-2xl"
-            style={{
-              background: 'rgba(15, 20, 17, 0.92)',
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
-            }}
+            className="fixed inset-x-3 bottom-20 top-16 md:inset-x-auto md:right-4 md:top-4 md:bottom-4 z-[60] md:w-[380px] rounded-2xl bg-[#111714] border border-white/12 p-5 flex flex-col gap-4 shadow-[0_24px_64px_rgba(0,0,0,0.85)]"
           >
             {/* Header */}
             <div className="flex items-center justify-between">
