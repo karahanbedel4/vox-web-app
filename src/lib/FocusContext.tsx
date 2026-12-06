@@ -4,6 +4,7 @@ import { triggerHapticImpact, triggerHapticNotification } from './haptics';
 
 export type TaskPriority = 'high' | 'medium' | 'low';
 export type FocusMode = 'work' | 'shortBreak' | 'longBreak';
+export type AlarmSoundType = 'chime' | 'bell' | 'digital' | 'soft' | 'piano';
 
 export interface FocusTask {
   id: string;
@@ -21,6 +22,13 @@ export interface AddTaskOptions {
   labels?: string[];
 }
 
+export interface DailyChallenge {
+  dateKey: string;
+  targetMinutes: number;
+  accepted: boolean;
+  completed: boolean;
+}
+
 export const MOTIVATIONAL_FOCUS_QUOTES = [
   { text: 'Geleceğinin sırrı, günlük rutininde saklıdır.', category: 'Rutin' },
   { text: 'Derin odaklanma, gürültülü dünyada en nadir süper güçtür.', category: 'Odak' },
@@ -32,16 +40,14 @@ export const MOTIVATIONAL_FOCUS_QUOTES = [
   { text: 'Az ama öz işler yapmak, her şeye yetişmeye çalışmaktan üstündür.', category: 'Sadelik' },
 ];
 
-/**
- * Synthesizes an uplifting harmonic chime when a task is completed.
- */
-export function playTaskCompleteChime() {
+export function playTaskCompleteChime(volume = 0.8) {
   try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const now = ctx.currentTime;
+    const scale = Math.max(0.05, Math.min(1, volume));
 
     const notes = [1046.5, 1318.51, 1567.98];
     notes.forEach((freq, i) => {
@@ -50,57 +56,112 @@ export function playTaskCompleteChime() {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + i * 0.07);
       gainNode.gain.setValueAtTime(0.0001, now + i * 0.07);
-      gainNode.gain.linearRampToValueAtTime(0.16, now + i * 0.07 + 0.02);
+      gainNode.gain.linearRampToValueAtTime(0.16 * scale, now + i * 0.07 + 0.02);
       gainNode.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.45);
       osc.connect(gainNode);
       gainNode.connect(ctx.destination);
       osc.start(now + i * 0.07);
       osc.stop(now + i * 0.07 + 0.5);
     });
-  } catch (e) {}
+  } catch {}
 }
 
 /**
- * Synthesizes a serene Mindfulness Bell / Chime sound using Web Audio API.
+ * Synthesizes 5 distinct calm alarm sounds using Web Audio API.
  */
-export function playMindfulnessBell() {
+export function playAlarmSound(type: AlarmSoundType = 'soft', volumePercent = 80) {
   try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     const now = ctx.currentTime;
+    const vol = Math.max(0.02, Math.min(1, volumePercent / 100));
 
-    const freqs = [528, 1056, 1584, 2112];
-    const gains = [0.42, 0.18, 0.09, 0.04];
-
-    freqs.forEach((freq, index) => {
-      const osc = ctx.createOscillator();
-      const gainNode = ctx.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now);
-
-      gainNode.gain.setValueAtTime(0.0001, now);
-      gainNode.gain.linearRampToValueAtTime(gains[index], now + 0.04);
-      gainNode.gain.exponentialRampToValueAtTime(0.0001, now + 3.2);
-
-      osc.connect(gainNode);
-      gainNode.connect(ctx.destination);
-
-      osc.start(now);
-      osc.stop(now + 3.3);
-    });
-  } catch (e) {
-    console.warn('Audio synthesis notice:', e);
-  }
+    if (type === 'chime') {
+      const notes = [587.33, 880, 1174.66];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+        gain.gain.linearRampToValueAtTime(0.28 * vol, now + idx * 0.14 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 1.4);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 1.5);
+      });
+    } else if (type === 'bell') {
+      const freqs = [528, 1056, 1584, 2112];
+      const gains = [0.38, 0.16, 0.08, 0.04];
+      freqs.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gains[idx] * vol, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 2.9);
+      });
+    } else if (type === 'digital') {
+      [0, 0.22, 0.44].forEach((offset) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(980, now + offset);
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.linearRampToValueAtTime(0.12 * vol, now + offset + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.14);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.16);
+      });
+    } else if (type === 'piano') {
+      const chord = [261.63, 329.63, 392.0, 523.25];
+      chord.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const start = now + idx * 0.12;
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(0.22 * vol, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.8);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 1.9);
+      });
+    } else {
+      // 'soft' warm harmonic swell
+      [432, 648].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime((idx === 0 ? 0.26 : 0.12) * vol, now + 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 2.3);
+      });
+    }
+  } catch {}
 }
 
-/**
- * Browser Web Notification Dispatcher with ServiceWorker fallback
- */
+export function playMindfulnessBell() {
+  playAlarmSound('bell', 85);
+}
+
 export function sendPomodoroWebNotification(title: string, body: string) {
   if (typeof window === 'undefined' || !('Notification' in window)) return;
 
@@ -128,9 +189,7 @@ export function sendPomodoroWebNotification(title: string, body: string) {
       } else {
         new Notification(title, { body, icon: '/icon.png', tag: 'vox-pomodoro' });
       }
-    } catch (e) {
-      console.warn('Notification notice:', e);
-    }
+    } catch {}
   }
 }
 
@@ -141,9 +200,8 @@ export function formatFocusTime(seconds: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
-function getTodayDateKey(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+export function getDateKey(date: Date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 }
 
 export interface SessionSummaryData {
@@ -166,7 +224,12 @@ interface DailyFocusStats {
   longBreakCount: number;
   todayFocusMinutes: number;
   streakDays: number;
+  bestStreakDays: number;
   lastActiveDateKey: string;
+  dailyHistory: Record<string, number>;
+  monthChallengesAccepted: number;
+  monthChallengesCompleted: number;
+  challengesMonthKey: string;
 }
 
 interface FocusContextType {
@@ -174,6 +237,7 @@ interface FocusContextType {
   workMinutes: number;
   breakMinutes: number;
   longBreakMinutes: number;
+  longBreakInterval: number;
   sessionType: FocusMode;
   timeLeft: number;
   isRunning: boolean;
@@ -184,20 +248,33 @@ interface FocusContextType {
   longBreakCount: number;
   todayFocusMinutes: number;
   streakDays: number;
+  bestStreakDays: number;
+  dailyHistory: Record<string, number>;
+  monthChallengesAccepted: number;
+  monthChallengesCompleted: number;
+  dailyChallenge: DailyChallenge | null;
   focusGoal: string;
   totalDurationSeconds: number;
   progressPercent: number;
   autoStartBreaks: boolean;
+  autoStartFocus: boolean;
   soundEnabled: boolean;
+  alarmSound: AlarmSoundType;
+  alarmVolume: number;
   justCompletedFocus: boolean;
 
   // Actions
   setWorkMinutes: (mins: number) => void;
   setBreakMinutes: (mins: number) => void;
   setLongBreakMinutes: (mins: number) => void;
+  setLongBreakInterval: (count: number) => void;
   setTargetRounds: (rounds: number) => void;
   setAutoStartBreaks: (enabled: boolean) => void;
+  setAutoStartFocus: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
+  setAlarmSound: (sound: AlarmSoundType) => void;
+  setAlarmVolume: (vol: number) => void;
+  acceptDailyChallenge: (targetMinutes: number) => void;
   resetCompletedSessions: () => void;
   setFocusGoal: (goal: string) => void;
   toggleTimer: () => void;
@@ -246,8 +323,13 @@ interface FocusContextType {
 
 const FocusContext = createContext<FocusContextType | undefined>(undefined);
 
+function getMonthKey(date: Date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
 function loadInitialStats(): DailyFocusStats {
-  const today = getTodayDateKey();
+  const today = getDateKey();
+  const monthKey = getMonthKey();
   const fallback: DailyFocusStats = {
     dateKey: today,
     focusCount: 0,
@@ -255,37 +337,59 @@ function loadInitialStats(): DailyFocusStats {
     longBreakCount: 0,
     todayFocusMinutes: 0,
     streakDays: 0,
+    bestStreakDays: 0,
     lastActiveDateKey: '',
+    dailyHistory: {},
+    monthChallengesAccepted: 0,
+    monthChallengesCompleted: 0,
+    challengesMonthKey: monthKey,
   };
   try {
     const raw = appStorage.getItemSync('vox_focus_daily_stats_v2');
     if (!raw) return fallback;
-    const parsed: DailyFocusStats = JSON.parse(raw);
+    const parsed = JSON.parse(raw) as Partial<DailyFocusStats>;
+    const history: Record<string, number> = parsed.dailyHistory && typeof parsed.dailyHistory === 'object' ? parsed.dailyHistory : {};
+    const sameMonth = parsed.challengesMonthKey === monthKey;
+    const bestStreak = Math.max(parsed.bestStreakDays || 0, parsed.streakDays || 0);
+
     if (parsed.dateKey === today) {
-      return parsed;
+      return {
+        ...fallback,
+        ...parsed,
+        bestStreakDays: bestStreak,
+        dailyHistory: history,
+        monthChallengesAccepted: sameMonth ? parsed.monthChallengesAccepted || 0 : 0,
+        monthChallengesCompleted: sameMonth ? parsed.monthChallengesCompleted || 0 : 0,
+        challengesMonthKey: monthKey,
+      };
     }
-    // New day: preserve streak if yesterday was active, reset daily counters
+
     const yesterdayDate = new Date();
     yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-    const yesterdayKey = `${yesterdayDate.getFullYear()}-${String(yesterdayDate.getMonth() + 1).padStart(2, '0')}-${String(yesterdayDate.getDate()).padStart(2, '0')}`;
-    const preservedStreak = parsed.lastActiveDateKey === yesterdayKey ? parsed.streakDays : 0;
+    const yesterdayKey = getDateKey(yesterdayDate);
+    const preservedStreak = parsed.lastActiveDateKey === yesterdayKey ? parsed.streakDays || 0 : 0;
+
     return {
       ...fallback,
       streakDays: preservedStreak,
+      bestStreakDays: Math.max(bestStreak, preservedStreak),
       lastActiveDateKey: parsed.lastActiveDateKey || '',
+      dailyHistory: history,
+      monthChallengesAccepted: sameMonth ? parsed.monthChallengesAccepted || 0 : 0,
+      monthChallengesCompleted: sameMonth ? parsed.monthChallengesCompleted || 0 : 0,
+      challengesMonthKey: monthKey,
     };
-  } catch (e) {
+  } catch {
     return fallback;
   }
 }
 
 export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Timer duration settings
   const [workMinutes, setWorkMinutesState] = useState<number>(() => {
     try {
       const saved = appStorage.getItemSync('vox_focus_work_mins');
       return saved ? Math.max(1, Math.min(120, parseInt(saved, 10) || 25)) : 25;
-    } catch (e) {
+    } catch {
       return 25;
     }
   });
@@ -294,7 +398,7 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     try {
       const saved = appStorage.getItemSync('vox_focus_break_mins');
       return saved ? Math.max(1, Math.min(60, parseInt(saved, 10) || 5)) : 5;
-    } catch (e) {
+    } catch {
       return 5;
     }
   });
@@ -303,15 +407,32 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     try {
       const saved = appStorage.getItemSync('vox_focus_long_break_mins');
       return saved ? Math.max(5, Math.min(60, parseInt(saved, 10) || 15)) : 15;
-    } catch (e) {
+    } catch {
       return 15;
+    }
+  });
+
+  const [longBreakInterval, setLongBreakIntervalState] = useState<number>(() => {
+    try {
+      const saved = appStorage.getItemSync('vox_focus_long_break_interval');
+      return saved ? Math.max(2, Math.min(8, parseInt(saved, 10) || 4)) : 4;
+    } catch {
+      return 4;
     }
   });
 
   const [autoStartBreaks, setAutoStartBreaksState] = useState<boolean>(() => {
     try {
       return appStorage.getItemSync('vox_focus_autostart_breaks') === 'true';
-    } catch (e) {
+    } catch {
+      return false;
+    }
+  });
+
+  const [autoStartFocus, setAutoStartFocusState] = useState<boolean>(() => {
+    try {
+      return appStorage.getItemSync('vox_focus_autostart_focus') === 'true';
+    } catch {
       return false;
     }
   });
@@ -320,9 +441,28 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     try {
       const saved = appStorage.getItemSync('vox_focus_sound_enabled');
       return saved === null ? true : saved !== 'false';
-    } catch (e) {
+    } catch {
       return true;
     }
+  });
+
+  const [alarmSound, setAlarmSoundState] = useState<AlarmSoundType>(() => {
+    try {
+      const saved = appStorage.getItemSync('vox_focus_alarm_sound') as AlarmSoundType | null;
+      if (saved && ['chime', 'bell', 'digital', 'soft', 'piano'].includes(saved)) return saved;
+    } catch {}
+    return 'soft';
+  });
+
+  const [alarmVolume, setAlarmVolumeState] = useState<number>(() => {
+    try {
+      const saved = appStorage.getItemSync('vox_focus_alarm_volume');
+      if (saved !== null) {
+        const n = parseInt(saved, 10);
+        if (!Number.isNaN(n)) return Math.max(0, Math.min(100, n));
+      }
+    } catch {}
+    return 80;
   });
 
   const [sessionType, setSessionTypeState] = useState<FocusMode>('work');
@@ -332,17 +472,35 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const [stats, setStats] = useState<DailyFocusStats>(loadInitialStats);
 
+  const [dailyChallenge, setDailyChallenge] = useState<DailyChallenge | null>(() => {
+    try {
+      const raw = appStorage.getItemSync('vox_focus_daily_challenge_v1');
+      if (!raw) return null;
+      const parsed: DailyChallenge = JSON.parse(raw);
+      if (parsed.dateKey === getDateKey()) return parsed;
+    } catch {}
+    return null;
+  });
+
   useEffect(() => {
     try {
       appStorage.setItemSync('vox_focus_daily_stats_v2', JSON.stringify(stats));
-    } catch (e) {}
+    } catch {}
   }, [stats]);
+
+  useEffect(() => {
+    try {
+      if (dailyChallenge) {
+        appStorage.setItemSync('vox_focus_daily_challenge_v1', JSON.stringify(dailyChallenge));
+      }
+    } catch {}
+  }, [dailyChallenge]);
 
   const [targetRounds, setTargetRoundsState] = useState<number>(() => {
     try {
       const saved = appStorage.getItemSync('vox_focus_target_rounds');
       return saved ? Math.max(1, parseInt(saved, 10) || 4) : 4;
-    } catch (e) {
+    } catch {
       return 4;
     }
   });
@@ -370,43 +528,105 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   };
 
+  const setLongBreakInterval = (count: number) => {
+    const val = Math.max(2, Math.min(8, count || 4));
+    setLongBreakIntervalState(val);
+    try {
+      appStorage.setItemSync('vox_focus_long_break_interval', String(val));
+    } catch {}
+  };
+
   const setTargetRounds = (rounds: number) => {
     const val = Math.max(1, Math.min(12, rounds || 4));
     setTargetRoundsState(val);
     try {
       appStorage.setItemSync('vox_focus_target_rounds', val.toString());
-    } catch (e) {}
+    } catch {}
   };
 
   const setAutoStartBreaks = (enabled: boolean) => {
     setAutoStartBreaksState(enabled);
     try {
       appStorage.setItemSync('vox_focus_autostart_breaks', enabled ? 'true' : 'false');
-    } catch (e) {}
+    } catch {}
+  };
+
+  const setAutoStartFocus = (enabled: boolean) => {
+    setAutoStartFocusState(enabled);
+    try {
+      appStorage.setItemSync('vox_focus_autostart_focus', enabled ? 'true' : 'false');
+    } catch {}
   };
 
   const setSoundEnabled = (enabled: boolean) => {
     setSoundEnabledState(enabled);
     try {
       appStorage.setItemSync('vox_focus_sound_enabled', enabled ? 'true' : 'false');
-    } catch (e) {}
+    } catch {}
+  };
+
+  const setAlarmSound = (sound: AlarmSoundType) => {
+    setAlarmSoundState(sound);
+    try {
+      appStorage.setItemSync('vox_focus_alarm_sound', sound);
+    } catch {}
+    playAlarmSound(sound, alarmVolume);
+  };
+
+  const setAlarmVolume = (vol: number) => {
+    const safe = Math.max(0, Math.min(100, vol));
+    setAlarmVolumeState(safe);
+    try {
+      appStorage.setItemSync('vox_focus_alarm_volume', String(safe));
+    } catch {}
+  };
+
+  const acceptDailyChallenge = (targetMinutes: number) => {
+    const safeMins = Math.max(15, Math.min(720, targetMinutes));
+    const today = getDateKey();
+    const alreadyAcceptedToday = Boolean(dailyChallenge && dailyChallenge.dateKey === today && dailyChallenge.accepted);
+    const alreadyDone = stats.todayFocusMinutes >= safeMins;
+
+    setDailyChallenge({
+      dateKey: today,
+      targetMinutes: safeMins,
+      accepted: true,
+      completed: alreadyDone,
+    });
+
+    if (!alreadyAcceptedToday) {
+      setStats((prev) => ({
+        ...prev,
+        monthChallengesAccepted: prev.monthChallengesAccepted + 1,
+        monthChallengesCompleted: alreadyDone
+          ? prev.monthChallengesCompleted + 1
+          : prev.monthChallengesCompleted,
+      }));
+    }
+    showTemporaryStatus(`Günün hedefi belirlendi: ${Math.floor(safeMins / 60)} sa ${safeMins % 60 > 0 ? `${safeMins % 60} dk` : ''}`.trim());
   };
 
   const resetCompletedSessions = () => {
-    setStats((prev) => ({
-      ...prev,
-      focusCount: 0,
-      shortBreakCount: 0,
-      longBreakCount: 0,
-      todayFocusMinutes: 0,
-    }));
+    const today = getDateKey();
+    setStats((prev) => {
+      const nextHistory = { ...prev.dailyHistory };
+      delete nextHistory[today];
+      return {
+        ...prev,
+        focusCount: 0,
+        shortBreakCount: 0,
+        longBreakCount: 0,
+        todayFocusMinutes: 0,
+        dailyHistory: nextHistory,
+      };
+    });
+    showTemporaryStatus('Bugünkü sayaçlar sıfırlandı');
   };
 
-  // Goal
   const [focusGoal, setFocusGoalState] = useState<string>(() => {
     try {
       return appStorage.getItemSync('vox_focus_goal') || 'Odaklanma Seansı';
-    } catch (e) {
+    } catch {
       return 'Odaklanma Seansı';
     }
   });
@@ -415,7 +635,7 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setFocusGoalState(goal);
     try {
       appStorage.setItemSync('vox_focus_goal', goal);
-    } catch (e) {}
+    } catch {}
   };
 
   const setWorkMinutes = (mins: number) => {
@@ -423,7 +643,7 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setWorkMinutesState(safe);
     try {
       appStorage.setItemSync('vox_focus_work_mins', safe.toString());
-    } catch (e) {}
+    } catch {}
     if (sessionType === 'work' && !isRunning) {
       setTimeLeft(safe * 60);
       endTimeRef.current = null;
@@ -435,7 +655,7 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setBreakMinutesState(safe);
     try {
       appStorage.setItemSync('vox_focus_break_mins', safe.toString());
-    } catch (e) {}
+    } catch {}
     if (sessionType === 'shortBreak' && !isRunning) {
       setTimeLeft(safe * 60);
       endTimeRef.current = null;
@@ -447,14 +667,13 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setLongBreakMinutesState(safe);
     try {
       appStorage.setItemSync('vox_focus_long_break_mins', safe.toString());
-    } catch (e) {}
+    } catch {}
     if (sessionType === 'longBreak' && !isRunning) {
       setTimeLeft(safe * 60);
       endTimeRef.current = null;
     }
   };
 
-  // Tasks (upgraded with priority, dueDate, labels)
   const [tasks, setTasks] = useState<FocusTask[]>(() => {
     try {
       const saved = appStorage.getItemSync('vox_focus_tasks');
@@ -468,14 +687,14 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           }));
         }
       }
-    } catch (e) {}
+    } catch {}
     return [];
   });
 
   const [activeTaskId, setActiveTaskIdState] = useState<string | null>(() => {
     try {
       return appStorage.getItemSync('vox_focus_active_task_id') || null;
-    } catch (e) {
+    } catch {
       return null;
     }
   });
@@ -485,29 +704,26 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     try {
       if (id) appStorage.setItemSync('vox_focus_active_task_id', id);
       else appStorage.removeItem('vox_focus_active_task_id');
-    } catch (e) {}
+    } catch {}
   };
 
   useEffect(() => {
     try {
       appStorage.setItemSync('vox_focus_tasks', JSON.stringify(tasks));
-    } catch (e) {}
+    } catch {}
   }, [tasks]);
 
   const [taskFilter, setTaskFilter] = useState<'all' | 'pending' | 'completed'>('all');
   const [sessionCompletedTaskIds, setSessionCompletedTaskIds] = useState<string[]>([]);
   const [celebrationToast, setCelebrationToast] = useState<CelebrationToastData | null>(null);
-
-  // Modals
   const [showSessionSummaryModal, setShowSessionSummaryModal] = useState<boolean>(false);
   const [sessionSummaryData, setSessionSummaryData] = useState<SessionSummaryData | null>(null);
 
-  // Quotes
   const [quoteIndex, setQuoteIndex] = useState<number>(0);
   const [customQuote, setCustomQuoteState] = useState<string>(() => {
     try {
       return appStorage.getItemSync('vox_focus_custom_quote') || '';
-    } catch (e) {
+    } catch {
       return '';
     }
   });
@@ -518,14 +734,12 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     try {
       if (trimmed) appStorage.setItemSync('vox_focus_custom_quote', trimmed);
       else appStorage.removeItem('vox_focus_custom_quote');
-    } catch (e) {}
+    } catch {}
   };
 
   const handleNextQuote = () => {
     triggerHapticImpact('light').catch(() => {});
-    if (customQuote) {
-      setCustomQuote('');
-    }
+    if (customQuote) setCustomQuote('');
     setQuoteIndex((prev) => (prev + 1) % MOTIVATIONAL_FOCUS_QUOTES.length);
   };
 
@@ -582,12 +796,10 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
 
     if (willBeDone && targetTask) {
-      if (soundEnabled) playTaskCompleteChime();
+      if (soundEnabled) playTaskCompleteChime(alarmVolume / 100);
       triggerHapticNotification('success').catch(() => {});
       setSessionCompletedTaskIds((prev) => [...prev, id]);
-      if (activeTaskId === id) {
-        setActiveTaskId(null);
-      }
+      if (activeTaskId === id) setActiveTaskId(null);
 
       const randomQuote = MOTIVATIONAL_FOCUS_QUOTES[Math.floor(Math.random() * MOTIVATIONAL_FOCUS_QUOTES.length)].text;
       setCelebrationToast({
@@ -595,9 +807,7 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         taskText: targetTask.text,
         quote: randomQuote,
       });
-      setTimeout(() => {
-        setCelebrationToast(null);
-      }, 4000);
+      setTimeout(() => setCelebrationToast(null), 4000);
     } else {
       triggerHapticImpact('light').catch(() => {});
       setSessionCompletedTaskIds((prev) => prev.filter((tid) => tid !== id));
@@ -629,29 +839,56 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const recordSessionCompletion = (mode: FocusMode, elapsedMinutes: number) => {
-    const today = getTodayDateKey();
+    const today = getDateKey();
+    const addedMins = mode === 'work' ? Math.max(1, elapsedMinutes) : 0;
+
     setStats((prev) => {
+      const nextTodayMins = prev.todayFocusMinutes + addedMins;
       const nextStreak =
         mode === 'work'
           ? prev.lastActiveDateKey === today
             ? Math.max(1, prev.streakDays)
             : prev.streakDays + 1
           : prev.streakDays;
+      const nextBestStreak = Math.max(prev.bestStreakDays, nextStreak);
+      const nextHistory = {
+        ...prev.dailyHistory,
+        ...(mode === 'work' ? { [today]: (prev.dailyHistory[today] || 0) + addedMins } : {}),
+      };
+
+      let completedChallengeNow = false;
+      if (
+        mode === 'work' &&
+        dailyChallenge &&
+        dailyChallenge.dateKey === today &&
+        dailyChallenge.accepted &&
+        !dailyChallenge.completed &&
+        nextTodayMins >= dailyChallenge.targetMinutes
+      ) {
+        completedChallengeNow = true;
+        setDailyChallenge((curr) => (curr ? { ...curr, completed: true } : curr));
+      }
 
       return {
+        ...prev,
         dateKey: today,
         focusCount: mode === 'work' ? prev.focusCount + 1 : prev.focusCount,
         shortBreakCount: mode === 'shortBreak' ? prev.shortBreakCount + 1 : prev.shortBreakCount,
         longBreakCount: mode === 'longBreak' ? prev.longBreakCount + 1 : prev.longBreakCount,
-        todayFocusMinutes: mode === 'work' ? prev.todayFocusMinutes + Math.max(1, elapsedMinutes) : prev.todayFocusMinutes,
+        todayFocusMinutes: nextTodayMins,
         streakDays: nextStreak,
+        bestStreakDays: nextBestStreak,
         lastActiveDateKey: mode === 'work' ? today : prev.lastActiveDateKey,
+        dailyHistory: nextHistory,
+        monthChallengesCompleted: completedChallengeNow
+          ? prev.monthChallengesCompleted + 1
+          : prev.monthChallengesCompleted,
       };
     });
   };
 
   const finishCurrentSessionInternal = (manualComplete: boolean) => {
-    if (soundEnabled) playMindfulnessBell();
+    if (soundEnabled) playAlarmSound(alarmSound, alarmVolume);
     triggerHapticNotification('success').catch(() => {});
 
     if (sessionType === 'work') {
@@ -686,7 +923,8 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
           );
         }
 
-        const nextBreakMode: FocusMode = nextFocusCount % 4 === 0 ? 'longBreak' : 'shortBreak';
+        const nextBreakMode: FocusMode =
+          nextFocusCount % Math.max(2, longBreakInterval) === 0 ? 'longBreak' : 'shortBreak';
         const nextSecs = nextBreakMode === 'longBreak' ? longBreakMinutes * 60 : breakMinutes * 60;
         setSessionTypeState(nextBreakMode);
         setTimeLeft(nextSecs);
@@ -704,7 +942,6 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
             : 'Odak seansı tamamlandı — Mola zamanı'
         );
       } else {
-        // Under 30s elapsed on manual stop -> cleanly reset
         setIsRunning(false);
         endTimeRef.current = null;
         setTimeLeft(workMinutes * 60);
@@ -715,11 +952,18 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       if (!manualComplete || getModeSeconds(finishedMode) - timeLeft >= 30) {
         recordSessionCompletion(finishedMode, finishedMode === 'longBreak' ? longBreakMinutes : breakMinutes);
       }
-      setIsRunning(false);
-      endTimeRef.current = null;
+      const nextSecs = workMinutes * 60;
       setSessionTypeState('work');
-      setTimeLeft(workMinutes * 60);
+      setTimeLeft(nextSecs);
       setJustCompletedFocus(false);
+
+      if (autoStartFocus && !manualComplete) {
+        setIsRunning(true);
+        endTimeRef.current = Date.now() + nextSecs * 1000;
+      } else {
+        setIsRunning(false);
+        endTimeRef.current = null;
+      }
 
       if (!manualComplete) {
         sendPomodoroWebNotification(
@@ -731,7 +975,6 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     }
   };
 
-  // Timer Controls
   const toggleTimer = () => {
     const willRun = !isRunning;
     setIsRunning(willRun);
@@ -772,11 +1015,8 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const skipSession = () => {
-    if (sessionType === 'work') {
-      setSessionType('shortBreak');
-    } else {
-      setSessionType('work');
-    }
+    if (sessionType === 'work') setSessionType('shortBreak');
+    else setSessionType('work');
     triggerHapticImpact('medium').catch(() => {});
   };
 
@@ -806,7 +1046,6 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     triggerHapticImpact('light').catch(() => {});
   };
 
-  // Global ticking interval
   useEffect(() => {
     if (!isRunning) {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -851,11 +1090,16 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     workMinutes,
     breakMinutes,
     longBreakMinutes,
+    longBreakInterval,
     autoStartBreaks,
+    autoStartFocus,
     soundEnabled,
+    alarmSound,
+    alarmVolume,
     stats.focusCount,
     tasks,
     sessionCompletedTaskIds,
+    dailyChallenge,
   ]);
 
   const totalDurationSeconds = getModeSeconds(sessionType);
@@ -870,6 +1114,7 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         workMinutes,
         breakMinutes,
         longBreakMinutes,
+        longBreakInterval,
         sessionType,
         timeLeft,
         isRunning,
@@ -880,18 +1125,31 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         longBreakCount: stats.longBreakCount,
         todayFocusMinutes: stats.todayFocusMinutes,
         streakDays: stats.streakDays,
+        bestStreakDays: stats.bestStreakDays,
+        dailyHistory: stats.dailyHistory,
+        monthChallengesAccepted: stats.monthChallengesAccepted,
+        monthChallengesCompleted: stats.monthChallengesCompleted,
+        dailyChallenge,
         focusGoal,
         totalDurationSeconds,
         progressPercent,
         autoStartBreaks,
+        autoStartFocus,
         soundEnabled,
+        alarmSound,
+        alarmVolume,
         justCompletedFocus,
         setWorkMinutes,
         setBreakMinutes,
         setLongBreakMinutes,
+        setLongBreakInterval,
         setTargetRounds,
         setAutoStartBreaks,
+        setAutoStartFocus,
         setSoundEnabled,
+        setAlarmSound,
+        setAlarmVolume,
+        acceptDailyChallenge,
         resetCompletedSessions,
         setFocusGoal,
         toggleTimer,

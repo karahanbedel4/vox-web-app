@@ -55,13 +55,25 @@ export const ZenTasksDrawer: React.FC<ZenTasksDrawerProps> = ({ isOpen, onClose 
 
   const inputRef = useRef<HTMLInputElement>(null);
 
+  React.useEffect(() => {
+    if (isOpen) {
+      const timer = window.setTimeout(() => {
+        inputRef.current?.focus();
+      }, 120);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isOpen]);
+
   const cyclePriority = () => {
     setPriority((prev) => (prev === 'high' ? 'medium' : prev === 'medium' ? 'low' : 'high'));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTaskText.trim()) return;
+    if (!newTaskText.trim()) {
+      inputRef.current?.focus();
+      return;
+    }
     addTask(newTaskText, {
       priority,
       dueDate: dueDate || undefined,
@@ -73,9 +85,10 @@ export const ZenTasksDrawer: React.FC<ZenTasksDrawerProps> = ({ isOpen, onClose 
       setSelectedLabel('');
       setShowDatePicker(false);
       setShowLabelPicker(false);
-    } else {
-      inputRef.current?.focus();
     }
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+    });
   };
 
   const allLabels = useMemo(() => {
@@ -138,7 +151,7 @@ export const ZenTasksDrawer: React.FC<ZenTasksDrawerProps> = ({ isOpen, onClose 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/50 backdrop-blur-xs z-40 md:bg-transparent md:backdrop-blur-none"
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs z-[55] md:bg-transparent md:backdrop-blur-none"
           />
 
           <motion.aside
@@ -146,7 +159,7 @@ export const ZenTasksDrawer: React.FC<ZenTasksDrawerProps> = ({ isOpen, onClose 
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 36 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-3 bottom-20 top-16 md:inset-x-auto md:right-4 md:top-4 md:bottom-4 z-50 md:w-[380px] rounded-2xl border border-white/10 p-5 flex flex-col gap-4 shadow-2xl"
+            className="fixed inset-x-3 bottom-20 top-16 md:inset-x-auto md:right-4 md:top-4 md:bottom-4 z-[60] md:w-[380px] rounded-2xl border border-white/10 p-5 flex flex-col gap-4 shadow-2xl"
             style={{
               background: 'rgba(15, 20, 17, 0.92)',
               backdropFilter: 'blur(20px)',
@@ -255,8 +268,9 @@ export const ZenTasksDrawer: React.FC<ZenTasksDrawerProps> = ({ isOpen, onClose 
                 type="text"
                 value={newTaskText}
                 onChange={(e) => setNewTaskText(e.target.value)}
-                placeholder="Yeni görev ekle..."
-                className="w-full bg-transparent border-0 p-0 text-sm text-white placeholder-slate-400 focus:outline-none"
+                placeholder="Yeni görev yaz ve Enter'a bas..."
+                aria-label="Yeni görev ekle"
+                className="w-full rounded-lg bg-black/30 border border-white/10 px-3 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-emerald-500/80 focus:bg-black/45 transition-colors"
               />
 
               {/* Selector Row */}
@@ -348,10 +362,13 @@ export const ZenTasksDrawer: React.FC<ZenTasksDrawerProps> = ({ isOpen, onClose 
                   <input
                     type="checkbox"
                     checked={addMore}
-                    onChange={(e) => setAddMore(e.target.checked)}
+                    onChange={(e) => {
+                      setAddMore(e.target.checked);
+                      inputRef.current?.focus();
+                    }}
                     className="rounded border-white/25 bg-transparent text-emerald-500 focus:ring-0"
                   />
-                  <span>Daha fazla ekle</span>
+                  <span>Öncelik ve etiketi koru</span>
                 </label>
                 <button
                   type="submit"

@@ -45,8 +45,11 @@ import { ZenTasksDrawer } from './focus/ZenTasksDrawer';
 import {
   ZenUtilityPopovers,
   ZEN_ATMOSPHERES,
+  ZEN_ACCENTS,
   ActiveUtilityPanel,
+  TimerVisualStyle,
 } from './focus/ZenUtilityPopovers';
+import { ZenAmbientCanvas, AmbientEffectType } from './focus/ZenAmbientCanvas';
 import { ZenPipTimer, useDocumentPip } from './focus/ZenPipTimer';
 
 export interface FocusTabProps {
@@ -70,6 +73,10 @@ export interface FocusTabProps {
 
 const ATMOSPHERE_STORAGE_KEY = 'vox_zen_atmosphere_id_v1';
 const DIMNESS_STORAGE_KEY = 'vox_zen_overlay_dimness_v1';
+const TIMER_STYLE_STORAGE_KEY = 'vox_zen_timer_style_v1';
+const ACCENT_STORAGE_KEY = 'vox_zen_accent_id_v1';
+const AMBIENT_EFFECT_STORAGE_KEY = 'vox_zen_ambient_effect_v1';
+const CUSTOM_BG_STORAGE_KEY = 'vox_zen_custom_bg_v1';
 
 const NEWS_CATEGORIES = ['Gündem', 'Ekonomi', 'Teknoloji'] as const;
 type NewsCategory = (typeof NEWS_CATEGORIES)[number];
@@ -117,13 +124,47 @@ export const FocusTab: React.FC<FocusTabProps> = ({
   const [quoteDraft, setQuoteDraft] = useState('');
   const quoteInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Atmosphere & dimness
+  // Atmosphere, Custom Photo/GIF, Timer Style, Accent & Ambient Motion Effect
   const [atmosphereId, setAtmosphereId] = useState<string>(() => {
     try {
       return localStorage.getItem(ATMOSPHERE_STORAGE_KEY) || ZEN_ATMOSPHERES[0].id;
     } catch {
       return ZEN_ATMOSPHERES[0].id;
     }
+  });
+
+  const [customBgDataUrl, setCustomBgDataUrl] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(CUSTOM_BG_STORAGE_KEY) || null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [timerStyle, setTimerStyle] = useState<TimerVisualStyle>(() => {
+    try {
+      const saved = localStorage.getItem(TIMER_STYLE_STORAGE_KEY);
+      if (saved === 'numbers' || saved === 'ring') return saved;
+    } catch {}
+    return 'ring';
+  });
+
+  const [accentId, setAccentId] = useState<string>(() => {
+    try {
+      return localStorage.getItem(ACCENT_STORAGE_KEY) || ZEN_ACCENTS[0].id;
+    } catch {
+      return ZEN_ACCENTS[0].id;
+    }
+  });
+
+  const [ambientEffect, setAmbientEffect] = useState<AmbientEffectType>(() => {
+    try {
+      const saved = localStorage.getItem(AMBIENT_EFFECT_STORAGE_KEY) as AmbientEffectType | null;
+      if (saved && ['off', 'motes', 'stars', 'rain', 'bubbles', 'snow'].includes(saved)) {
+        return saved;
+      }
+    } catch {}
+    return 'off';
   });
 
   const [overlayDimness, setOverlayDimness] = useState<number>(() => {
@@ -142,14 +183,55 @@ export const FocusTab: React.FC<FocusTabProps> = ({
 
   useEffect(() => {
     try {
+      if (customBgDataUrl) localStorage.setItem(CUSTOM_BG_STORAGE_KEY, customBgDataUrl);
+      else localStorage.removeItem(CUSTOM_BG_STORAGE_KEY);
+    } catch {}
+  }, [customBgDataUrl]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(TIMER_STYLE_STORAGE_KEY, timerStyle);
+    } catch {}
+  }, [timerStyle]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ACCENT_STORAGE_KEY, accentId);
+    } catch {}
+  }, [accentId]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(AMBIENT_EFFECT_STORAGE_KEY, ambientEffect);
+    } catch {}
+  }, [ambientEffect]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem(DIMNESS_STORAGE_KEY, String(overlayDimness));
     } catch {}
   }, [overlayDimness]);
+
+  const handleSelectAtmosphere = (id: string) => {
+    setAtmosphereId(id);
+    // Gently pair Rainy Window with calm rain motion if effect is currently off
+    if (id === 'rainy-window' && ambientEffect === 'off') {
+      setAmbientEffect('rain');
+    }
+  };
 
   const currentAtmosphere = useMemo(
     () => ZEN_ATMOSPHERES.find((a) => a.id === atmosphereId) || ZEN_ATMOSPHERES[0],
     [atmosphereId]
   );
+
+  const activeAccent = useMemo(
+    () => ZEN_ACCENTS.find((a) => a.id === accentId) || ZEN_ACCENTS[0],
+    [accentId]
+  );
+
+  const activeWallpaperSrc =
+    atmosphereId === 'custom' && customBgDataUrl ? customBgDataUrl : currentAtmosphere.image;
 
   // Music player & Document PiP hooks
   const musicPlayer = useZenMusicPlayer();
@@ -320,9 +402,9 @@ export const FocusTab: React.FC<FocusTabProps> = ({
       <section className="relative min-h-[100dvh] w-full flex flex-col justify-between overflow-hidden">
         {/* Atmospheric Wallpaper Layer */}
         <div className="absolute inset-0 z-0 pointer-events-none">
-          {currentAtmosphere.image ? (
+          {activeWallpaperSrc ? (
             <img
-              src={currentAtmosphere.image}
+              src={activeWallpaperSrc}
               alt=""
               aria-hidden="true"
               className="w-full h-full object-cover object-center scale-[1.01] transition-opacity duration-700"
@@ -331,8 +413,7 @@ export const FocusTab: React.FC<FocusTabProps> = ({
             <div
               className="w-full h-full"
               style={{
-                background:
-                  'radial-gradient(circle at 50% 38%, rgba(16, 185, 129, 0.12), #0a0d0b 68%)',
+                background: `radial-gradient(circle at 50% 38%, ${activeAccent.soft}, #0a0d0b 68%)`,
               }}
             />
           )}
@@ -355,6 +436,9 @@ export const FocusTab: React.FC<FocusTabProps> = ({
           />
         </div>
 
+        {/* Subtle Animated Ambient Motion Layer (Rain, Motes, Stars, Bubbles, Snow) */}
+        <ZenAmbientCanvas effect={ambientEffect} accentHex={activeAccent.hex} />
+
         {/* TOP NAVIGATION HEADER */}
         <header className="relative z-20 w-full max-w-[1440px] mx-auto px-5 sm:px-8 pt-5 sm:pt-7 flex items-center justify-between gap-4">
           {/* Left: Clean VOX Wordmark */}
@@ -363,11 +447,17 @@ export const FocusTab: React.FC<FocusTabProps> = ({
             onClick={scrollToTop}
             className="inline-flex items-center gap-2.5 text-left group cursor-pointer shrink-0 whitespace-nowrap"
           >
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.75)]" />
+            <span
+              className="w-2.5 h-2.5 rounded-full"
+              style={{
+                backgroundColor: activeAccent.hex,
+                boxShadow: `0 0 12px ${activeAccent.glow}`,
+              }}
+            />
             <span className="text-lg sm:text-xl font-bold tracking-tight text-white">VOX</span>
           </button>
 
-          {/* Center (Desktop): Mode Tabs with Emerald Underline */}
+          {/* Center (Desktop): Mode Tabs with Dynamic Accent Underline */}
           <nav
             aria-label="Odaklanma Modları"
             className="hidden md:flex items-center gap-8"
@@ -386,15 +476,20 @@ export const FocusTab: React.FC<FocusTabProps> = ({
                   <span>{tab.label}</span>
                   <span
                     className={`text-xs tabular-nums-strict ${
-                      isActive ? 'text-emerald-400 font-semibold' : 'text-white/35'
+                      isActive ? 'font-semibold' : 'text-white/35'
                     }`}
+                    style={isActive ? { color: activeAccent.hex } : undefined}
                   >
                     {tab.count}
                   </span>
                   {isActive && (
                     <motion.span
                       layoutId="zenActiveModeBar"
-                      className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-emerald-400 emerald-underline-glow"
+                      className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full"
+                      style={{
+                        backgroundColor: activeAccent.hex,
+                        boxShadow: `0 0 12px ${activeAccent.glow}`,
+                      }}
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                     />
                   )}
@@ -432,12 +527,12 @@ export const FocusTab: React.FC<FocusTabProps> = ({
             </button>
           </div>
 
-          {/* Right (Mobile): Trophy & Flame Streak triggers */}
+          {/* Right (Mobile): Trophy Challenge & Flame Stats triggers */}
           <div className="flex md:hidden items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => setUtilityPanel((prev) => (prev === 'stats' ? null : 'stats'))}
-              aria-label="Odak istatistikleri"
+              onClick={() => setUtilityPanel((prev) => (prev === 'challenge' ? null : 'challenge'))}
+              aria-label="Günün hedefi"
               className="w-9 h-9 rounded-full vox-zen-glass-subtle flex items-center justify-center text-white/80 hover:text-white cursor-pointer"
             >
               <Trophy className="w-4 h-4" />
@@ -445,10 +540,10 @@ export const FocusTab: React.FC<FocusTabProps> = ({
             <button
               type="button"
               onClick={() => setUtilityPanel((prev) => (prev === 'stats' ? null : 'stats'))}
-              aria-label="Günlük odak serisi"
+              aria-label="İstatistikler ve seri"
               className="h-9 px-3 rounded-full vox-zen-glass-subtle flex items-center gap-1.5 text-white/90 text-xs font-semibold tabular-nums-strict cursor-pointer"
             >
-              <Flame className="w-4 h-4 text-emerald-400" />
+              <Flame className="w-4 h-4" style={{ color: activeAccent.hex }} />
               <span>{streakDays}</span>
             </button>
           </div>
@@ -492,16 +587,17 @@ export const FocusTab: React.FC<FocusTabProps> = ({
           <button
             type="button"
             onClick={() => {
-              setUtilityPanel((prev) => (prev === 'stats' ? null : 'stats'));
+              setUtilityPanel((prev) => (prev === 'challenge' ? null : 'challenge'));
               setIsMusicOpen(false);
             }}
-            title="İstatistikler"
-            aria-label="İstatistikler"
-            className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              utilityPanel === 'stats'
-                ? 'bg-emerald-500/20 text-emerald-400'
-                : 'text-white/65 hover:text-white hover:bg-white/10'
-            }`}
+            title="Günün Hedefi"
+            aria-label="Günün Hedefi"
+            className="w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer text-white/65 hover:text-white hover:bg-white/10"
+            style={
+              utilityPanel === 'challenge'
+                ? { backgroundColor: activeAccent.soft, color: activeAccent.hex }
+                : undefined
+            }
           >
             <Trophy className="w-[18px] h-[18px]" />
           </button>
@@ -512,11 +608,16 @@ export const FocusTab: React.FC<FocusTabProps> = ({
               setUtilityPanel((prev) => (prev === 'stats' ? null : 'stats'));
               setIsMusicOpen(false);
             }}
-            title={`Günlük Seri: ${streakDays} gün`}
-            aria-label="Günlük Seri"
-            className="w-10 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            title={`İstatistikler & Seri (${streakDays} gün)`}
+            aria-label="İstatistikler ve Seri"
+            className="w-10 py-1.5 rounded-full flex flex-col items-center justify-center gap-0.5 text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            style={
+              utilityPanel === 'stats'
+                ? { backgroundColor: activeAccent.soft, color: activeAccent.hex }
+                : undefined
+            }
           >
-            <Flame className="w-[18px] h-[18px] text-emerald-400" />
+            <Flame className="w-[18px] h-[18px]" style={{ color: activeAccent.hex }} />
             <span className="text-[10px] font-semibold tabular-nums-strict leading-none">
               {streakDays}
             </span>
@@ -530,13 +631,14 @@ export const FocusTab: React.FC<FocusTabProps> = ({
               setUtilityPanel((prev) => (prev === 'theme' ? null : 'theme'));
               setIsMusicOpen(false);
             }}
-            title="Atmosfer & Tema"
-            aria-label="Atmosfer ve Tema"
-            className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            title="Tasarım & Atmosfer"
+            aria-label="Tasarım ve Atmosfer"
+            className="w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer text-white/65 hover:text-white hover:bg-white/10"
+            style={
               utilityPanel === 'theme'
-                ? 'bg-emerald-500/20 text-emerald-400'
-                : 'text-white/65 hover:text-white hover:bg-white/10'
-            }`}
+                ? { backgroundColor: activeAccent.soft, color: activeAccent.hex }
+                : undefined
+            }
           >
             <Palette className="w-[18px] h-[18px]" />
           </button>
@@ -546,7 +648,7 @@ export const FocusTab: React.FC<FocusTabProps> = ({
             onClick={scrollToNews}
             title="Gündem Akışına İn"
             aria-label="Gündem Akışına İn"
-            className="w-10 h-10 rounded-full flex items-center justify-center text-white/65 hover:text-emerald-400 hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-white/65 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
           >
             <Newspaper className="w-[18px] h-[18px]" />
           </button>
@@ -557,62 +659,99 @@ export const FocusTab: React.FC<FocusTabProps> = ({
               setUtilityPanel((prev) => (prev === 'settings' ? null : 'settings'));
               setIsMusicOpen(false);
             }}
-            title="Zamanlayıcı Ayarları"
-            aria-label="Zamanlayıcı Ayarları"
-            className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
+            title="Ayarlar"
+            aria-label="Ayarlar"
+            className="w-10 h-10 rounded-full flex items-center justify-center transition-colors cursor-pointer text-white/65 hover:text-white hover:bg-white/10"
+            style={
               utilityPanel === 'settings'
-                ? 'bg-emerald-500/20 text-emerald-400'
-                : 'text-white/65 hover:text-white hover:bg-white/10'
-            }`}
+                ? { backgroundColor: activeAccent.soft, color: activeAccent.hex }
+                : undefined
+            }
           >
             <Settings className="w-[18px] h-[18px]" />
           </button>
         </aside>
 
-        {/* CENTERPIECE: CIRCULAR PROGRESS RING & SERIF QUOTE */}
+        {/* CENTERPIECE: RING OR NUMBERS-ONLY TIMER & SERIF QUOTE */}
         <div className="relative z-10 flex-1 flex flex-col items-center justify-center px-5 py-6">
-          {/* Circular Timer */}
-          <div className="relative w-[256px] h-[256px] sm:w-[296px] sm:h-[296px] flex items-center justify-center">
-            <svg
-              viewBox="0 0 280 280"
-              className="w-full h-full -rotate-90 overflow-visible"
-              aria-hidden="true"
-            >
-              {/* Background Track */}
-              <circle
-                cx="140"
-                cy="140"
-                r={ringRadius}
-                fill="none"
-                stroke="rgba(255, 255, 255, 0.12)"
-                strokeWidth="5"
-              />
-              {/* Emerald Active Progress Ring */}
-              <circle
-                cx="140"
-                cy="140"
-                r={ringRadius}
-                fill="none"
-                stroke="#10b981"
-                strokeWidth="5.5"
-                strokeLinecap="round"
-                strokeDasharray={ringCircumference}
-                strokeDashoffset={strokeDashoffset}
-                className="emerald-ring-glow transition-[stroke-dashoffset] duration-500 ease-out"
-              />
-            </svg>
+          {timerStyle === 'ring' ? (
+            <div className="relative w-[256px] h-[256px] sm:w-[296px] sm:h-[296px] flex items-center justify-center">
+              <svg
+                viewBox="0 0 280 280"
+                className="w-full h-full -rotate-90 overflow-visible"
+                aria-hidden="true"
+              >
+                {/* Background Track */}
+                <circle
+                  cx="140"
+                  cy="140"
+                  r={ringRadius}
+                  fill="none"
+                  stroke="rgba(255, 255, 255, 0.12)"
+                  strokeWidth="5"
+                />
+                {/* Dynamic Accent Progress Ring */}
+                <circle
+                  cx="140"
+                  cy="140"
+                  r={ringRadius}
+                  fill="none"
+                  stroke={activeAccent.hex}
+                  strokeWidth="5.5"
+                  strokeLinecap="round"
+                  strokeDasharray={ringCircumference}
+                  strokeDashoffset={strokeDashoffset}
+                  style={{ filter: `drop-shadow(0 0 12px ${activeAccent.glow})` }}
+                  className="transition-[stroke-dashoffset] duration-500 ease-out"
+                />
+              </svg>
 
-            {/* Inner Digital Display */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+              {/* Inner Digital Display */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+                <div
+                  aria-live="off"
+                  className="text-[54px] sm:text-[66px] font-bold tracking-tight text-white tabular-nums-strict leading-none select-none"
+                >
+                  {formatFocusTime(timeLeft)}
+                </div>
+
+                {activeTask ? (
+                  <div
+                    className="mt-3.5 inline-flex items-center gap-1.5 max-w-[205px] text-xs font-medium"
+                    style={{ color: activeAccent.hex }}
+                  >
+                    <span className="truncate">{activeTask.text}</span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTaskId(null)}
+                      title="Sabitlenen görevi kaldır"
+                      className="text-white/45 hover:text-white transition-colors shrink-0 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <span className="mt-3.5 text-xs sm:text-sm font-medium text-white/65 tracking-wide">
+                    {modeStatusLabel}
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="py-6 sm:py-10 flex flex-col items-center justify-center text-center">
               <div
                 aria-live="off"
-                className="text-[54px] sm:text-[66px] font-bold tracking-tight text-white tabular-nums-strict leading-none select-none"
+                className="text-[84px] sm:text-[118px] font-bold tracking-tight text-white tabular-nums-strict leading-none select-none"
+                style={{ textShadow: `0 0 36px ${activeAccent.soft}` }}
               >
                 {formatFocusTime(timeLeft)}
               </div>
 
               {activeTask ? (
-                <div className="mt-3.5 inline-flex items-center gap-1.5 max-w-[205px] text-xs font-medium text-emerald-300">
+                <div
+                  className="mt-4 inline-flex items-center gap-1.5 max-w-[300px] text-sm font-medium"
+                  style={{ color: activeAccent.hex }}
+                >
                   <span className="truncate">{activeTask.text}</span>
                   <button
                     type="button"
@@ -624,12 +763,12 @@ export const FocusTab: React.FC<FocusTabProps> = ({
                   </button>
                 </div>
               ) : (
-                <span className="mt-3.5 text-xs sm:text-sm font-medium text-white/65 tracking-wide">
+                <span className="mt-4 text-sm font-medium text-white/65 tracking-wide">
                   {modeStatusLabel}
                 </span>
               )}
             </div>
-          </div>
+          )}
 
           {/* Italic Editorial Quote (with inline edit & refresh) */}
           <div className="mt-8 sm:mt-9 w-full max-w-[420px] flex flex-col items-center text-center min-h-[60px]">
@@ -712,7 +851,11 @@ export const FocusTab: React.FC<FocusTabProps> = ({
             <button
               type="button"
               onClick={toggleTimer}
-              className="flex-1 h-12 rounded-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-black font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_28px_rgba(16,185,129,0.32)] transition-all cursor-pointer"
+              style={{
+                backgroundColor: activeAccent.hex,
+                boxShadow: `0 8px 28px ${activeAccent.glow}`,
+              }}
+              className="flex-1 h-12 rounded-full hover:brightness-110 active:scale-[0.98] text-black font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
               {isRunning ? (
                 <>
@@ -774,7 +917,11 @@ export const FocusTab: React.FC<FocusTabProps> = ({
               type="button"
               onClick={toggleTimer}
               title={isRunning ? 'Duraklat (Space)' : 'Başlat (Space)'}
-              className="h-11 px-10 rounded-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-black font-semibold text-sm flex items-center justify-center gap-2 shadow-[0_8px_28px_rgba(16,185,129,0.3)] transition-all cursor-pointer whitespace-nowrap"
+              style={{
+                backgroundColor: activeAccent.hex,
+                boxShadow: `0 8px 28px ${activeAccent.glow}`,
+              }}
+              className="h-11 px-10 rounded-full hover:brightness-110 active:scale-[0.98] text-black font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap"
             >
               {isRunning ? (
                 <>
@@ -1250,9 +1397,17 @@ export const FocusTab: React.FC<FocusTabProps> = ({
         activePanel={utilityPanel}
         onClose={() => setUtilityPanel(null)}
         selectedAtmosphereId={atmosphereId}
-        onSelectAtmosphere={setAtmosphereId}
+        onSelectAtmosphere={handleSelectAtmosphere}
+        customBgDataUrl={customBgDataUrl}
+        onUploadCustomBg={setCustomBgDataUrl}
         overlayDimness={overlayDimness}
         onChangeDimness={setOverlayDimness}
+        timerStyle={timerStyle}
+        onChangeTimerStyle={setTimerStyle}
+        accent={activeAccent}
+        onSelectAccent={setAccentId}
+        ambientEffect={ambientEffect}
+        onSelectAmbientEffect={setAmbientEffect}
       />
 
       <ZenPipTimer
