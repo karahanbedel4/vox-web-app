@@ -13,9 +13,16 @@ import {
   ChevronRight,
   ImagePlus,
   Trash2,
+  Volume2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useFocus, AlarmSoundType, getDateKey } from '../../lib/FocusContext';
+import {
+  useFocus,
+  AlarmSoundType,
+  getDateKey,
+  playAlarmSound,
+  unlockFocusAudio,
+} from '../../lib/FocusContext';
 import { AmbientEffectType } from './ZenAmbientCanvas';
 import nightStudyImg from '../../assets/images/zen_night_study_1796576062020.jpg';
 import rainyWindowImg from '../../assets/images/zen_rainy_window_1796576062775.jpg';
@@ -1099,12 +1106,27 @@ export const ZenUtilityPopovers: React.FC<ZenUtilityPopoversProps> = ({
                       <Bell className="w-4 h-4 text-slate-400" />
                       <span>Alarm sesi</span>
                     </span>
-                    <ToggleSwitch
-                      checked={soundEnabled}
-                      onChange={setSoundEnabled}
-                      accentHex={accent.hex}
-                      ariaLabel="Alarm sesini aç veya kapat"
-                    />
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          unlockFocusAudio();
+                          const vol = alarmVolume > 0 ? alarmVolume : 85;
+                          if (alarmVolume === 0) setAlarmVolume(85);
+                          void playAlarmSound(alarmSound, vol);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-[11px] font-medium text-slate-200 hover:text-white flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                      >
+                        <Volume2 className="w-3 h-3" style={{ color: accent.hex }} />
+                        <span>Test et</span>
+                      </button>
+                      <ToggleSwitch
+                        checked={soundEnabled}
+                        onChange={setSoundEnabled}
+                        accentHex={accent.hex}
+                        ariaLabel="Alarm sesini aç veya kapat"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-5 gap-1.5">

@@ -1,10 +1,21 @@
 import React, { createContext, useContext, useState, useEffect, useRef, useMemo, ReactNode } from 'react';
 import { appStorage } from './storage';
 import { triggerHapticImpact, triggerHapticNotification } from './haptics';
+import {
+  AlarmSoundType,
+  playAlarmSound,
+  playTaskCompleteChime,
+  playMindfulnessBell,
+  unlockFocusAudio,
+  installFocusAudioUnlockListeners,
+  stopAlarmSound,
+} from './focusAudio';
+
+export type { AlarmSoundType };
+export { playAlarmSound, playTaskCompleteChime, playMindfulnessBell, unlockFocusAudio, stopAlarmSound };
 
 export type TaskPriority = 'high' | 'medium' | 'low';
 export type FocusMode = 'work' | 'shortBreak' | 'longBreak';
-export type AlarmSoundType = 'chime' | 'bell' | 'digital' | 'soft' | 'piano';
 
 export interface FocusTask {
   id: string;
@@ -39,128 +50,6 @@ export const MOTIVATIONAL_FOCUS_QUOTES = [
   { text: 'Bugünkü sarsılmaz konsantrasyonun, yarınki özgürlüğün olacak.', category: 'Gelecek' },
   { text: 'Az ama öz işler yapmak, her şeye yetişmeye çalışmaktan üstündür.', category: 'Sadelik' },
 ];
-
-export function playTaskCompleteChime(volume = 0.8) {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    const now = ctx.currentTime;
-    const scale = Math.max(0.05, Math.min(1, volume));
-
-    const notes = [1046.5, 1318.51, 1567.98];
-    notes.forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gainNode = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + i * 0.07);
-      gainNode.gain.setValueAtTime(0.0001, now + i * 0.07);
-      gainNode.gain.linearRampToValueAtTime(0.16 * scale, now + i * 0.07 + 0.02);
-      gainNode.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.07 + 0.45);
-      osc.connect(gainNode);
-      gainNode.connect(ctx.destination);
-      osc.start(now + i * 0.07);
-      osc.stop(now + i * 0.07 + 0.5);
-    });
-  } catch {}
-}
-
-/**
- * Synthesizes 5 distinct calm alarm sounds using Web Audio API.
- */
-export function playAlarmSound(type: AlarmSoundType = 'soft', volumePercent = 80) {
-  try {
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    const now = ctx.currentTime;
-    const vol = Math.max(0.02, Math.min(1, volumePercent / 100));
-
-    if (type === 'chime') {
-      const notes = [587.33, 880, 1174.66];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-        gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
-        gain.gain.linearRampToValueAtTime(0.28 * vol, now + idx * 0.14 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 1.4);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.14);
-        osc.stop(now + idx * 0.14 + 1.5);
-      });
-    } else if (type === 'bell') {
-      const freqs = [528, 1056, 1584, 2112];
-      const gains = [0.38, 0.16, 0.08, 0.04];
-      freqs.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime(gains[idx] * vol, now + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 2.9);
-      });
-    } else if (type === 'digital') {
-      [0, 0.22, 0.44].forEach((offset) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(980, now + offset);
-        gain.gain.setValueAtTime(0.0001, now + offset);
-        gain.gain.linearRampToValueAtTime(0.12 * vol, now + offset + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.14);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + offset);
-        osc.stop(now + offset + 0.16);
-      });
-    } else if (type === 'piano') {
-      const chord = [261.63, 329.63, 392.0, 523.25];
-      chord.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        const start = now + idx * 0.12;
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.linearRampToValueAtTime(0.22 * vol, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.8);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + 1.9);
-      });
-    } else {
-      // 'soft' warm harmonic swell
-      [432, 648].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        gain.gain.setValueAtTime(0.0001, now);
-        gain.gain.linearRampToValueAtTime((idx === 0 ? 0.26 : 0.12) * vol, now + 0.18);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 2.3);
-      });
-    }
-  } catch {}
-}
-
-export function playMindfulnessBell() {
-  playAlarmSound('bell', 85);
-}
 
 export function sendPomodoroWebNotification(title: string, body: string) {
   if (typeof window === 'undefined' || !('Notification' in window)) return;
@@ -462,8 +351,13 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         if (!Number.isNaN(n)) return Math.max(0, Math.min(100, n));
       }
     } catch {}
-    return 80;
+    return 85;
   });
+
+  // Prime cross-browser audio unlocking on the user's very first interaction anywhere in the app
+  useEffect(() => {
+    installFocusAudioUnlockListeners();
+  }, []);
 
   const [sessionType, setSessionTypeState] = useState<FocusMode>('work');
   const [timeLeft, setTimeLeft] = useState<number>(workMinutes * 60);
@@ -563,14 +457,25 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     try {
       appStorage.setItemSync('vox_focus_sound_enabled', enabled ? 'true' : 'false');
     } catch {}
+    if (enabled) {
+      unlockFocusAudio();
+      if (alarmVolume === 0) {
+        setAlarmVolume(85);
+      }
+    } else {
+      stopAlarmSound();
+    }
   };
 
   const setAlarmSound = (sound: AlarmSoundType) => {
+    unlockFocusAudio();
     setAlarmSoundState(sound);
     try {
       appStorage.setItemSync('vox_focus_alarm_sound', sound);
     } catch {}
-    playAlarmSound(sound, alarmVolume);
+    const effectiveVol = alarmVolume > 0 ? alarmVolume : 85;
+    if (alarmVolume === 0) setAlarmVolume(85);
+    void playAlarmSound(sound, effectiveVol);
   };
 
   const setAlarmVolume = (vol: number) => {
@@ -888,7 +793,9 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const finishCurrentSessionInternal = (manualComplete: boolean) => {
-    if (soundEnabled) playAlarmSound(alarmSound, alarmVolume);
+    if (soundEnabled) {
+      void playAlarmSound(alarmSound, alarmVolume > 0 ? alarmVolume : 85);
+    }
     triggerHapticNotification('success').catch(() => {});
 
     if (sessionType === 'work') {
@@ -976,12 +883,14 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const toggleTimer = () => {
+    unlockFocusAudio();
     const willRun = !isRunning;
     setIsRunning(willRun);
     setIsTopBannerDismissed(false);
     triggerHapticImpact('medium').catch(() => {});
 
     if (willRun) {
+      stopAlarmSound();
       setJustCompletedFocus(false);
       endTimeRef.current = Date.now() + timeLeft * 1000;
       if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
@@ -1001,6 +910,7 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const resetTimer = () => {
+    stopAlarmSound();
     setIsRunning(false);
     endTimeRef.current = null;
     if (timerRef.current) clearInterval(timerRef.current);
@@ -1010,17 +920,22 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const completeCurrentSession = () => {
+    unlockFocusAudio();
+    endTimeRef.current = null;
     if (timerRef.current) clearInterval(timerRef.current);
     finishCurrentSessionInternal(true);
   };
 
   const skipSession = () => {
+    stopAlarmSound();
     if (sessionType === 'work') setSessionType('shortBreak');
     else setSessionType('work');
     triggerHapticImpact('medium').catch(() => {});
   };
 
   const startBreak = (autoStart: boolean = true) => {
+    unlockFocusAudio();
+    stopAlarmSound();
     setSessionTypeState('shortBreak');
     const nextSecs = breakMinutes * 60;
     setTimeLeft(nextSecs);
@@ -1031,6 +946,8 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   };
 
   const skipBreakAndStartWork = (autoStart: boolean = true) => {
+    unlockFocusAudio();
+    stopAlarmSound();
     setSessionTypeState('work');
     const nextSecs = workMinutes * 60;
     setTimeLeft(nextSecs);
@@ -1046,9 +963,27 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     triggerHapticImpact('light').catch(() => {});
   };
 
+  const tickRef = useRef<() => void>(() => {});
+  tickRef.current = () => {
+    if (!endTimeRef.current) return;
+    const remainingMs = endTimeRef.current - Date.now();
+    const remainingSecs = Math.max(0, Math.ceil(remainingMs / 1000));
+
+    if (remainingSecs <= 0) {
+      // Null endTimeRef first so concurrent Worker / interval / focus ticks never double-fire
+      endTimeRef.current = null;
+      finishCurrentSessionInternal(false);
+    } else {
+      setTimeLeft(remainingSecs);
+    }
+  };
+
   useEffect(() => {
     if (!isRunning) {
-      if (timerRef.current) clearInterval(timerRef.current);
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
       return;
     }
 
@@ -1056,51 +991,54 @@ export const FocusProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       endTimeRef.current = Date.now() + timeLeft * 1000;
     }
 
-    const tick = () => {
-      if (!endTimeRef.current) return;
-      const remainingMs = endTimeRef.current - Date.now();
-      const remainingSecs = Math.max(0, Math.ceil(remainingMs / 1000));
+    const runTick = () => tickRef.current();
+    runTick();
 
-      if (remainingSecs <= 0) {
-        if (timerRef.current) clearInterval(timerRef.current);
-        finishCurrentSessionInternal(false);
-      } else {
-        setTimeLeft(remainingSecs);
+    // Use an inline Web Worker to prevent background-tab timer throttling / snoozing
+    // on macOS Opera, Safari, Chrome, Edge, and Firefox so alarms always fire on time.
+    let worker: Worker | null = null;
+    let workerUrl: string | null = null;
+    try {
+      if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+        const workerBlob = new Blob(
+          ['var id = setInterval(function(){ postMessage("tick"); }, 500);'],
+          { type: 'application/javascript' }
+        );
+        workerUrl = URL.createObjectURL(workerBlob);
+        worker = new Worker(workerUrl);
+        worker.onmessage = runTick;
+      }
+    } catch {
+      worker = null;
+    }
+
+    // Keep standard interval as a lightweight fallback in case Workers are blocked
+    timerRef.current = window.setInterval(runTick, worker ? 1000 : 500);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible' && endTimeRef.current) {
+        runTick();
       }
     };
 
-    tick();
-    timerRef.current = window.setInterval(tick, 500);
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && isRunning && endTimeRef.current) {
-        tick();
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    window.addEventListener('focus', handleVisibilityOrFocus);
 
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (worker) {
+        worker.terminate();
+      }
+      if (workerUrl) {
+        URL.revokeObjectURL(workerUrl);
+      }
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
     };
-  }, [
-    isRunning,
-    sessionType,
-    workMinutes,
-    breakMinutes,
-    longBreakMinutes,
-    longBreakInterval,
-    autoStartBreaks,
-    autoStartFocus,
-    soundEnabled,
-    alarmSound,
-    alarmVolume,
-    stats.focusCount,
-    tasks,
-    sessionCompletedTaskIds,
-    dailyChallenge,
-  ]);
+  }, [isRunning]);
 
   const totalDurationSeconds = getModeSeconds(sessionType);
   const progressPercent =
